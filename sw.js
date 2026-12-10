@@ -1,9 +1,9 @@
 "use strict";
 
 const prefix = "so7ba-chat:" + self.registration.scope + ":";
-const cacheName = prefix + "v1";
+const cacheName = prefix + "v2";
 const files = [
-  "./index.html", "./styles.css", "./core.js", "./app.js", "./manifest.webmanifest",
+  "./index.html", "./styles.css", "./core.js", "./import.js", "./app.js", "./vendor/xlsx.full.min.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
   "./assets/arabic-regular.woff", "./assets/arabic-bold.woff"
 ];

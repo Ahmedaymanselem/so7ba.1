@@ -1,226 +1,626 @@
 "use strict";
 
 const core = globalThis.So7baCore;
-const storageKey = "so7ba.chat.v1";
+const importer = globalThis.So7baImport;
+const storageKey = "so7ba.team.v2";
 const logoKey = "so7ba.chat.logo";
-const brandLogoPath = ""; // Set to "./assets/logo.png" to display your original logo on every device.
+const brandLogoPath = ""; // Example: "./assets/logo.png"
 const byId = id => document.getElementById(id);
-const phone = byId("phone");
-const country = byId("country");
-const customCountry = byId("custom-country");
 const message = byId("message");
-const client = byId("client-name");
-const employee = byId("employee-name");
-const service = byId("service-name");
-const templateDialog = byId("template-dialog");
-const confirmDialog = byId("confirm-dialog");
-const dateFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "medium", timeStyle: "short" });
-const numberFormat = new Intl.NumberFormat("ar-EG");
-let selectedTemplate = null;
+const target = byId("target");
+const country = byId("country");
+const countryId = () => country.value || "EG";
+const clientName = byId("client-name");
+const platformNames = { whatsapp: "واتساب", telegram: "تيليجرام", instagram: "إنستجرام" };
+const platformIcons = { whatsapp: "whatsapp", telegram: "plane", instagram: "instagram" };
+const pageSize = 20;
+let state = { clients: [], review: [], templates: core.seedTemplates };
+let currentId = null;
+let preferredChannel = "";
+let editingClient = null;
 let editingTemplate = null;
-let confirmCallback = null;
+let clearAction = null;
 let toastTimeout;
 let installPrompt;
-let phoneTouched = false;
-let state = { templates: core.seedTemplates, history: [] };
+let listPage = 0;
+let reviewLimit = 20;
+let opening = false;
 
-function element(tag, { text, className, ...attributes } = {}) {
+function element(tag, { text, className, ...attrs } = {}) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   if (className) node.className = className;
-  for (const [attribute, value] of Object.entries(attributes)) node.setAttribute(attribute, value);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
   return node;
 }
 
-function icon(id) {
+function icon(name) {
   const namespace = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(namespace, "svg");
   const use = document.createElementNS(namespace, "use");
+  use.setAttribute("href", "#" + name);
   svg.setAttribute("aria-hidden", "true");
-  use.setAttribute("href", "#" + id);
   svg.append(use);
   return svg;
 }
 
-function iconButton(id, label, callback, className = "icon-button") {
-  const button = element("button", { className, type: "button", title: label, "aria-label": label });
-  button.append(icon(id));
+function iconButton(name, label, callback, classes = "icon-button") {
+  const button = element("button", { className: classes, type: "button", title: label, "aria-label": label });
+  button.append(icon(name));
   button.addEventListener("click", callback);
   return button;
 }
 
 function notify(text) {
-  const toast = byId("toast");
-  toast.textContent = text;
+  byId("toast").textContent = text;
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => { toast.textContent = ""; }, 4500);
+  toastTimeout = setTimeout(() => { byId("toast").textContent = ""; }, 5500);
 }
 
 function readState() {
-  const previous = localStorage.getItem(storageKey);
-  if (previous === null) return { templates: core.seedTemplates, history: [] };
-  return core.parseBackup(previous);
-}
-
-try {
-  state = readState();
-} catch {
-  notify("تعذّر قراءة البيانات المحلية. يمكنك استيراد نسخة احتياطية من السجل والقوالب.");
-}
-
-function updateState(transform) {
-  let latest;
-  try {
-    latest = readState();
-  } catch {
-    latest = state;
+  const raw = localStorage.getItem(storageKey);
+  if (raw) {
+    const record = JSON.parse(raw);
+    if (Array.isArray(record.clients) && Array.isArray(record.review) && Array.isArray(record.templates)) return record;
+    throw new Error("Invalid state");
   }
-  const next = transform(latest);
+  const previous = localStorage.getItem("so7ba.chat.v1");
+  if (!previous) return { clients: [], review: [], templates: core.seedTemplates };
+  const old = core.parseBackup(previous);
+  const imported = old.history.map(item => ({ client: importer.newClient({
+    name: item.name,
+    phone: item.channel === "whatsapp" ? item.number : "",
+    telegramPhone: item.channel === "telegram" ? item.number : "",
+    status: item.status === "done" ? "sent" : item.status === "followup" ? "followup" : "new"
+  }) }));
+  return { clients: importer.mergeClients([], imported).clients, review: [], templates: old.templates };
+}
+
+function save(transform) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ format: "so7ba-chat", version: 1, ...next }));
+    const next = transform(readState());
+    if (!next) return false;
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    state = next;
+    return true;
   } catch {
-    notify("تعذّر الحفظ على هذا المتصفح. راجع مساحة التخزين أو إعدادات الموقع.");
+    notify("تعذّر الحفظ. راجع مساحة تخزين المتصفح أو إعدادات الموقع.");
     return false;
   }
-  state = next;
+}
+
+function setStatusOptions(input) {
+  for (const [code, caption] of Object.entries(importer.statuses)) input.add(new Option(caption, code));
+}
+
+function workbookSheets(data) {
+  const xlsx = globalThis.XLSX;
+  const bytes = new Uint8Array(data);
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4B || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
+    throw new Error("الملف ليس مصنف XLSX صالحًا.");
+  }
+  const workbook = xlsx.read(bytes, { type: "array", sheetRows: 5002, cellFormula: false, cellHTML: false, cellNF: false });
+  if (workbook.SheetNames.length > 25) throw new Error("الحد الأقصى 25 ورقة في ملف Excel.");
+  return workbook.SheetNames.flatMap(name => {
+    const sheet = workbook.Sheets[name];
+    if (!sheet["!ref"]) return [];
+    const range = xlsx.utils.decode_range(sheet["!ref"]);
+    const fullRange = xlsx.utils.decode_range(sheet["!fullref"] || sheet["!ref"]);
+    if (fullRange.e.r - fullRange.s.r > 5000 || range.e.c - range.s.c >= 80) {
+      throw new Error("هذه الورقة أكبر من الحدود المدعومة. استخدم حتى 5000 صف و80 عمودًا.");
+    }
+    const rows = [];
+    for (let r = range.s.r; r <= range.e.r; r++) {
+      const row = [];
+      for (let c = range.s.c; c <= range.e.c; c++) {
+        const cell = sheet[xlsx.utils.encode_cell({ r, c })];
+        let text = cell?.v ?? "";
+        if (typeof text === "number" && /^0[0-9]+$/.test(cell.w || "")) text = cell.w;
+        row.push({ text, link: cell?.l?.Target || "" });
+      }
+      rows.push(row);
+    }
+    const reviewHeaders = ["المصدر", "الصف", "البيانات الأصلية", "سبب المراجعة"];
+    if (name === "للمراجعة" && reviewHeaders.every((label, index) => rows[0]?.[index]?.text === label)) return [];
+    return [{ name, rows, start: range.s.r + 1 }];
+  });
+}
+
+function decodeText(buffer) {
+  const view = new Uint8Array(buffer);
+  if (view[0] === 0xFF && view[1] === 0xFE) return new TextDecoder("utf-16le").decode(view);
+  if (view[0] === 0xFE && view[1] === 0xFF) return new TextDecoder("utf-16be").decode(view);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(view);
+  } catch {
+    return new TextDecoder("windows-1256").decode(view);
+  }
+}
+
+function importFeedback(text, error = false) {
+  const report = byId("import-report");
+  report.textContent = text;
+  report.classList.toggle("bad", error);
+  report.hidden = false;
+}
+
+function importRows(sheets) {
+  const { candidates, review } = importer.scanSheets(sheets, countryId());
+  if (!candidates.length && !review.length) throw new Error("لم نجد صفوف عملاء في القائمة.");
+  let report;
+  const success = save(latest => {
+    report = importer.mergeClients(latest.clients, candidates);
+    return { ...latest, clients: report.clients, review: [...latest.review, ...review, ...report.review] };
+  });
+  if (!success) return false;
+  listPage = 0;
+  renderAll();
+  importFeedback(`أضيف ${report.added} · دُمج ${report.duplicates} مكرر · للمراجعة ${review.length + report.review.length}`);
   return true;
 }
 
-function values() {
-  return { "اسم_العميل": client.value.trim(), "اسم_الموظف": employee.value.trim(), "الخدمة": service.value.trim() };
+async function readImport(event) {
+  const input = event.target;
+  const file = input.files[0];
+  input.value = "";
+  if (!file) return;
+  try {
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (!["xlsx", "csv", "txt"].includes(ext)) throw new Error("اختر ملف XLSX أو CSV أو TXT.");
+    if (file.size > 8 * 1024 * 1024) throw new Error("أقصى حجم للملف 8 ميغابايت.");
+    const buffer = await file.arrayBuffer();
+    const sheets = ext === "xlsx"
+      ? workbookSheets(buffer)
+      : [{ name: file.name, rows: importer.textRows(decodeText(buffer)) }];
+    importRows(sheets);
+  } catch (error) {
+    importFeedback("تعذّر استيراد الملف. " + error.message, true);
+  }
 }
 
-function showFieldError(field, target, text) {
-  byId(target).textContent = text;
-  if (text) field.setAttribute("aria-invalid", "true");
-  else field.removeAttribute("aria-invalid");
+function exportWorkbook() {
+  if (!state.clients.length && !state.review.length) return;
+  try {
+    const xlsx = globalThis.XLSX;
+    const data = [["اسم العميل", "رقم واتساب", "رقم تيليجرام", "تيليجرام", "إنستجرام", "الحالة"]];
+    const international = number => number ? "+" + number : "";
+    for (const item of state.clients) {
+      data.push([
+        item.name, international(item.phone), international(item.telegramPhone),
+        item.telegram, item.instagram, importer.statuses[item.status]
+      ]);
+    }
+    const book = xlsx.utils.book_new();
+    book.Workbook = { Views: [{ RTL: true }] };
+    const sheet = xlsx.utils.aoa_to_sheet(data);
+    sheet["!cols"] = [30, 21, 21, 24, 24, 16].map(wch => ({ wch }));
+    sheet["!autofilter"] = { ref: sheet["!ref"] };
+    xlsx.utils.book_append_sheet(book, sheet, "العملاء");
+    if (state.review.length) {
+      const problemRows = state.review.map(item => [item.source, item.row, item.raw, item.issues.join("، ")]);
+      const reviewSheet = xlsx.utils.aoa_to_sheet([["المصدر", "الصف", "البيانات الأصلية", "سبب المراجعة"], ...problemRows]);
+      reviewSheet["!cols"] = [25, 10, 45, 45].map(wch => ({ wch }));
+      xlsx.utils.book_append_sheet(book, reviewSheet, "للمراجعة");
+    }
+    xlsx.writeFile(book, "SO7BA-Clients-" + new Date().toISOString().slice(0, 10) + ".xlsx", { compression: true });
+    notify("تم تجهيز ملف Excel للتنزيل.");
+  } catch {
+    notify("تعذّر تصدير ملف Excel.");
+  }
 }
 
-function refreshPhone() {
-  const result = core.normalizePhone(phone.value, country.value, customCountry.value);
-  byId("international").textContent = result.number ? "+" + result.number : "—";
-  const error = phoneTouched || phone.value.trim() ? result.error || "" : "";
-  showFieldError(phone, "phone-error", error);
-  return result;
+function filteredClients() {
+  const text = core.digits(byId("search-input").value.trim()).toLowerCase();
+  const query = text.replace(/^@/, "");
+  const phoneQuery = /^[+0-9\s().\-]+$/.test(text) ? text.replace(/\D/g, "").replace(/^00/, "") : "";
+  const filter = byId("status-filter").value;
+  return state.clients.filter(client => {
+    if (filter !== "all" && client.status !== filter) return false;
+    if (!text || [client.name, client.telegram, client.instagram].some(field => field.toLowerCase().includes(query))) return true;
+    return phoneQuery && [client.phone, client.telegramPhone].some(number => number.includes(phoneQuery) ||
+      (phoneQuery.length > 1 && phoneQuery.startsWith("0") && number.endsWith(phoneQuery.slice(1))));
+  });
+}
+
+function renderStats() {
+  const count = { new: 0, sent: 0, replied: 0, followup: 0 };
+  for (const client of state.clients) count[client.status]++;
+  const total = state.clients.length;
+  const contacted = total - count.new;
+  byId("total").textContent = total;
+  byId("remaining").textContent = count.new;
+  byId("sent-count").textContent = count.sent;
+  byId("replied-count").textContent = count.replied;
+  byId("followup-count").textContent = count.followup;
+  byId("progress-count").textContent = (total ? Math.round(contacted / total * 100) : 0) + "%";
+  byId("progress-bar").max = total || 1;
+  byId("progress-bar").value = contacted;
+}
+
+function changeStatus(id, status) {
+  return save(latest => ({ ...latest, clients: latest.clients.map(client => client.id === id ? { ...client, status } : client) }));
+}
+
+function clientRow(client) {
+  const row = element("tr", { className: currentId === client.id ? "active" : "", "data-id": client.id });
+  const name = element("div", { className: "client-identity" });
+  const phone = client.phone || client.telegramPhone;
+  const handle = client.instagram || client.telegram;
+  name.append(element("strong", { text: client.name || "بدون اسم", dir: "auto" }));
+  if (phone) name.append(element("bdi", { text: "+" + phone, dir: "ltr" }));
+  if (handle) name.append(element("bdi", { text: "@" + handle, dir: "ltr" }));
+  const status = element("select", { "aria-label": "حالة " + (client.name || phone || handle) });
+  setStatusOptions(status);
+  status.value = client.status;
+  status.addEventListener("change", () => {
+    if (changeStatus(client.id, status.value)) {
+      if (byId("status-filter").value !== "all") renderClients();
+      renderStats();
+      if (currentId === client.id) byId("selected-status").value = status.value;
+    } else status.value = client.status;
+  });
+  const buttons = element("div", { className: "channels" });
+  for (const [channel, value] of Object.entries(importer.routes(client))) {
+    if (!value) continue;
+    const button = iconButton(platformIcons[channel], "اختيار " + platformNames[channel] + " لـ " + (client.name || value),
+      () => selectClient(client, channel), "icon-button channel-icon");
+    button.dataset.platform = channel;
+    buttons.append(button);
+  }
+  const actions = iconButton("edit", "تعديل " + (client.name || phone || handle), () => editClient(client));
+  for (const [label, content] of [["العميل", name], ["الحالة", status], ["القنوات", buttons], ["", actions]]) {
+    const cell = element("td", { "data-label": label });
+    cell.append(content);
+    row.append(cell);
+  }
+  return row;
+}
+
+function renderClients() {
+  const result = filteredClients();
+  const pages = Math.max(1, Math.ceil(result.length / pageSize));
+  listPage = Math.min(listPage, pages - 1);
+  byId("client-list").replaceChildren(...result.slice(listPage * pageSize, (listPage + 1) * pageSize).map(clientRow));
+  byId("table-wrapper").hidden = !result.length;
+  byId("client-empty").hidden = !!result.length;
+  byId("empty-text").textContent = state.clients.length ? "مفيش عملاء مطابقين للبحث أو الفلتر." : "ارفع ملف العملاء أو الصق القائمة عشان تبدأ.";
+  byId("page-label").textContent = `${listPage + 1} / ${pages} · ${result.length} عميل`;
+  byId("page-prev").disabled = listPage === 0;
+  byId("page-next").disabled = listPage + 1 >= pages;
+  byId("next-client").disabled = !result.length;
+  byId("export-button").disabled = !state.clients.length && !state.review.length;
+}
+
+function confirmRemoval(message, action) {
+  byId("confirm-detail").textContent = message;
+  clearAction = action;
+  byId("confirm-dialog").showModal();
+}
+
+function renderReview() {
+  byId("review").hidden = !state.review.length;
+  byId("review-count").textContent = state.review.length;
+  byId("review-more").hidden = state.review.length <= reviewLimit;
+  const items = state.review.slice(0, reviewLimit).map(item => {
+    const row = element("div", { className: "review-row" });
+    const info = element("div");
+    info.append(
+      element("strong", { text: `${item.source} · صف ${item.row}` }),
+      element("small", { text: item.issues.join("، ") }),
+      element("small", { text: item.raw, dir: "auto" })
+    );
+    const edit = iconButton("edit", "تصحيح صف " + item.row, () => editClient(item.client, item));
+    const drop = iconButton("trash", "استبعاد صف " + item.row, () =>
+      confirmRemoval("سيتم استبعاد هذا الصف من المراجعة.", () => {
+        if (save(latest => ({ ...latest, review: latest.review.filter(entry => entry.id !== item.id) }))) renderAll();
+      }), "icon-button danger");
+    row.append(info, edit, drop);
+    return row;
+  });
+  byId("review-items").replaceChildren(...items);
+}
+
+function editClient(client, review = null) {
+  editingClient = { client, review };
+  byId("client-dialog-title").textContent = review ? "تصحيح بيانات الصف" : "تعديل العميل";
+  byId("client-original").hidden = !review;
+  byId("client-remove").hidden = Boolean(review);
+  byId("client-original").textContent = review?.raw || "";
+  byId("edit-error").textContent = "";
+  byId("edit-name").value = client.name;
+  byId("edit-status").value = client.status;
+  for (const field of importer.fields) {
+    const value = client[field];
+    byId("edit-" + field).value = value && (field === "phone" || field === "telegramPhone") ? "+" + value : value;
+  }
+  byId("client-dialog").showModal();
+  byId("edit-name").focus();
+}
+
+function saveEditedClient(event) {
+  event.preventDefault();
+  const editor = editingClient;
+  const update = { ...editor.client, name: byId("edit-name").value.trim(), status: byId("edit-status").value };
+  for (const field of importer.fields) update[field] = "";
+  for (const field of importer.fields) {
+    const input = byId("edit-" + field);
+    const result = importer.parseContact(input.value, field, countryId());
+    if (result.empty) continue;
+    const actual = field === "telegram" && result.telegramPhone ? "telegramPhone" : field;
+    if (result.issue || !result[actual] || (update[actual] && update[actual] !== result[actual])) {
+      byId("edit-error").textContent = result.issue || "راجع الخانة. الحساب أو الرقم لا يطابق هذه القناة.";
+      input.focus();
+      return;
+    }
+    update[actual] = result[actual];
+  }
+  if (!importer.fields.some(field => update[field])) {
+    byId("edit-error").textContent = "أضف وسيلة تواصل واحدة على الأقل.";
+    return;
+  }
+  let mergedId = update.id;
+  const success = save(latest => {
+    const original = latest.clients.find(item => item.id === update.id);
+    const existing = original ? latest.clients.filter(item => item.id !== update.id) : latest.clients;
+    const result = importer.mergeClients(existing, [{ client: update }]);
+    if (result.review.length) {
+      byId("edit-error").textContent = result.review[0].issues[0] + ". صحّح الرقم أو الحساب قبل الحفظ.";
+      return null;
+    }
+    if (result.duplicates) {
+      const duplicate = result.clients.find(client => importer.fields.some(field => update[field] && client[field] === update[field]));
+      mergedId = duplicate?.id || update.id;
+    } else if (original) {
+      result.clients = latest.clients.map(item => item.id === update.id ? update : item);
+    }
+    return {
+      ...latest, clients: result.clients,
+      review: editor.review ? latest.review.filter(item => item.id !== editor.review.id) : latest.review
+    };
+  });
+  if (!success) return;
+  byId("client-dialog").close();
+  if (currentId === update.id) {
+    currentId = mergedId;
+    const selected = state.clients.find(item => item.id === currentId);
+    if (selected) {
+      clientName.value = selected.name;
+      setTargetFromSelection(selected);
+    }
+  }
+  renderAll();
+  notify("تم حفظ العميل.");
+}
+
+function setTargetFromSelection(client) {
+  const routes = importer.routes(client);
+  if (!routes[preferredChannel]) preferredChannel = Object.keys(routes).find(channel => routes[channel]) || "";
+  target.value = preferredChannel === "instagram" ? "@" + routes.instagram
+    : preferredChannel === "telegram" ? routes.telegram : "+" + routes.whatsapp;
+  byId("selected-caption").textContent = "العميل المحدد: " + (client.name || target.value);
+  byId("selected-status").value = client.status;
+}
+
+function selectClient(client, channel = "") {
+  currentId = client.id;
+  preferredChannel = channel;
+  clientName.value = client.name;
+  setTargetFromSelection(client);
+  renderAll();
+  refreshMessage();
+  byId("compose").scrollIntoView({ block: "nearest" });
+  byId("compose-title").focus({ preventScroll: true });
+}
+
+function resetSelection() {
+  currentId = null;
+  preferredChannel = "";
+  target.value = "";
+  clientName.value = "";
+  renderAll();
+  refreshMessage();
+  target.focus();
+}
+
+function nextClient() {
+  const visible = filteredClients();
+  const filter = byId("status-filter").value;
+  const queue = filter === "all"
+    ? visible.filter(client => client.status === "new" || client.status === "followup") : visible;
+  const position = queue.findIndex(client => client.id === currentId);
+  const next = queue[(position + 1) % queue.length];
+  if (!next || (next.id === currentId && queue.length === 1)) {
+    notify("مفيش عميل تالي في قائمة العمل الحالية.");
+    return;
+  }
+  listPage = Math.floor(visible.indexOf(next) / pageSize);
+  selectClient(next);
+}
+
+function targetRoutes() {
+  const selected = state.clients.find(client => client.id === currentId);
+  if (selected) return importer.routes(selected);
+  const detected = importer.quickTargets(target.value, countryId());
+  return detected.issue ? { issue: detected.issue } : (detected.telegramPhone || detected.phone || detected.telegram || detected.instagram)
+    ? importer.routes(detected) : {};
+}
+
+function refreshTarget() {
+  const routes = targetRoutes();
+  const selected = state.clients.find(client => client.id === currentId);
+  byId("selection-tools").hidden = !selected;
+  if (selected) byId("selected-status").value = selected.status;
+  else byId("selected-caption").textContent = "افتح محادثة برقم أو يوزر أو رابط.";
+  const normalized = routes.whatsapp ? "+" + routes.whatsapp : routes.telegram || (routes.instagram ? "@" + routes.instagram : "");
+  byId("target-preview").textContent = normalized || "";
+  byId("target-error").textContent = routes.issue || "";
+  if (routes.issue) target.setAttribute("aria-invalid", "true");
+  else target.removeAttribute("aria-invalid");
+  document.querySelectorAll("[data-channel]").forEach(button => {
+    const channel = button.dataset.channel;
+    button.hidden = Boolean(selected && !routes[channel]);
+    button.disabled = !routes[channel] || opening;
+    button.classList.toggle("preferred", channel === preferredChannel);
+  });
+  return routes;
+}
+
+function renderedMessage() {
+  return core.replaceTokens(message.value, {
+    "اسم_العميل": clientName.value.trim(),
+    "اسم_الموظف": byId("employee-name").value.trim(),
+    "الخدمة": byId("service-name").value.trim()
+  });
 }
 
 function refreshMessage() {
-  const result = core.replaceTokens(message.value, values());
-  byId("message-count").textContent = String(message.value.length);
-  byId("resolved").hidden = !result.missing.length && result.text === message.value;
-  byId("resolved-body").textContent = result.text;
-  return result;
+  const rendered = renderedMessage();
+  byId("message-error").textContent = "";
+  byId("resolved").hidden = !rendered.missing.length && rendered.text === message.value;
+  byId("resolved-body").textContent = rendered.text;
 }
 
-function checkedMessage() {
-  const result = refreshMessage();
-  const error = result.missing.length ? "استكمل بيانات الرسالة: " + result.missing.join("، ") + "." : "";
-  showFieldError(message, "message-error", error);
-  if (error) {
-    const matchingField = { "اسم العميل": client, "اسم الموظف": employee, "الخدمة": service };
-    matchingField[result.missing[0]].focus();
+function checkedMessage(requireText = false) {
+  const rendered = renderedMessage();
+  if (rendered.missing.length) {
+    byId("message-error").textContent = "استكمل بيانات الرسالة: " + rendered.missing.join("، ") + ".";
+    const inputs = { "اسم العميل": clientName, "اسم الموظف": byId("employee-name"), "الخدمة": byId("service-name") };
+    inputs[rendered.missing[0]].focus();
     return null;
   }
-  return result.text.trim();
+  if (requireText && !rendered.text.trim()) {
+    byId("message-error").textContent = "اكتب رسالة أو اختر قالبًا.";
+    message.focus();
+    return null;
+  }
+  return rendered.text.trim();
 }
 
-function setCountryVisibility() {
-  byId("custom-country-field").hidden = country.value !== "custom";
-  refreshPhone();
+function manualCopy(text, url = "") {
+  const field = byId("copy-text");
+  field.value = text;
+  const link = byId("copy-open");
+  link.hidden = !url;
+  if (url) link.href = url;
+  else link.removeAttribute("href");
+  byId("copy-dialog").showModal();
+  field.focus();
+  field.select();
 }
 
-function openChat(channel) {
-  phoneTouched = true;
-  const normalized = refreshPhone();
-  if (!normalized.number) {
-    phone.focus();
+async function writeClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Some browsers block the clipboard API. Try the legacy copy action.
+    }
+  }
+  const field = element("textarea", { "aria-label": "الرسالة", className: "visually-hidden" });
+  field.value = text;
+  const origin = document.activeElement;
+  document.body.append(field);
+  field.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    // A manual copy dialog is available when both browser methods fail.
+  } finally {
+    field.remove();
+    origin?.focus({ preventScroll: true });
+  }
+  return copied;
+}
+
+async function openChannel(channel) {
+  if (opening) return;
+  const destination = refreshTarget()[channel];
+  if (!destination) {
+    target.focus();
     return;
   }
-  const rendered = checkedMessage();
-  if (rendered === null) return;
+  const text = checkedMessage();
+  if (text === null) return;
   if (!navigator.onLine) {
     notify("اتصل بالإنترنت لفتح المحادثة.");
     return;
   }
-
-  const popup = window.open("about:blank", "_blank");
-  if (!popup) {
-    notify("المتصفح منع فتح التبويب. اسمح بالنوافذ المنبثقة ثم اضغط فتح مرة أخرى.");
+  const url = importer.messageUrl(channel, destination, text);
+  if (channel !== "instagram" || !text) {
+    const link = element("a", { href: url, target: "_blank", rel: "noopener noreferrer" });
+    document.body.append(link);
+    link.click();
+    link.remove();
     return;
   }
-  popup.opener = null;
-  popup.location.replace(core.chatUrl(channel, normalized.number, rendered));
 
-  const time = Date.now();
-  const entry = {
-    channel, number: normalized.number, name: client.value.trim(),
-    employee: employee.value.trim(), service: service.value.trim(),
-    message: message.value, openedAt: time, updatedAt: time
-  };
-  const key = core.historyKey(entry);
-  const saved = updateState(current => {
-    const previous = current.history.find(item => core.historyKey(item) === key);
-    return {
-      ...current,
-      history: [
-        { ...entry, name: entry.name || previous?.name || "", status: previous?.status || "new" },
-        ...current.history.filter(item => core.historyKey(item) !== key)
-      ]
-    };
-  });
-  if (saved) renderHistory();
+  // Start copying while the composer is focused and reserve a tab in the same click.
+  const copyResult = writeClipboard(text);
+  const popup = window.open("about:blank", "_blank");
+  if (popup) popup.opener = null;
+  opening = true;
+  refreshTarget();
+  try {
+    const copied = await copyResult;
+    if (!copied) {
+      popup?.close();
+      manualCopy(text, url);
+      return;
+    }
+    notify("الرسالة اتنسخت، الصقها.");
+    if (!popup || popup.closed) {
+      manualCopy(text, url);
+      return;
+    }
+    popup.location.replace(url);
+  } finally {
+    opening = false;
+    refreshTarget();
+  }
 }
 
-function requestConfirmation(title, description, buttonText, callback) {
-  byId("confirm-title").textContent = title;
-  byId("confirm-detail").textContent = description;
-  byId("confirm-action").textContent = buttonText;
-  confirmCallback = callback;
-  confirmDialog.showModal();
-  confirmDialog.querySelector("[data-close]").focus();
+function renderTemplatePicker() {
+  const picker = byId("template-select");
+  const selected = picker.value;
+  picker.replaceChildren(new Option("اختر قالبًا", ""));
+  for (const item of state.templates) picker.add(new Option(item.name, item.id));
+  picker.value = state.templates.some(item => item.id === selected) ? selected : "";
 }
 
-function renderTemplates() {
-  const list = byId("template-list");
-  const rows = state.templates.map(template => {
-    const active = template.id === selectedTemplate;
-    const row = element("div", { className: active ? "template-row active" : "template-row" });
-    const choice = element("button", { className: "template-choice", type: "button", "aria-pressed": String(active) });
+function templateEditor(template = null) {
+  editingTemplate = template?.id || null;
+  byId("template-name").value = template?.name || "";
+  byId("template-body").value = template?.body || "";
+  byId("template-form").hidden = false;
+  byId("template-name").focus();
+}
+
+function renderTemplateList() {
+  byId("template-list").replaceChildren(...state.templates.map(template => {
+    const row = element("div", { className: "template-row" });
+    const choice = element("button", { type: "button", className: "template-choice" });
     choice.append(element("strong", { text: template.name }), element("small", { text: template.body }));
     choice.addEventListener("click", () => {
-      selectedTemplate = template.id;
+      byId("template-select").value = template.id;
       message.value = template.body;
-      showFieldError(message, "message-error", "");
+      byId("template-dialog").close();
       refreshMessage();
-      renderTemplates();
-      message.focus({ preventScroll: true });
-      byId("compose").scrollIntoView({ block: "nearest" });
+      message.focus();
     });
-    const edit = iconButton("edit", "تعديل قالب " + template.name, () => openTemplateEditor(template));
-    const remove = iconButton("trash", "حذف قالب " + template.name, () => {
-      requestConfirmation("حذف القالب", `سيتم حذف «${template.name}» من القوالب على هذا المتصفح.`, "حذف القالب", () => {
-        if (updateState(current => ({ ...current, templates: current.templates.filter(item => item.id !== template.id) }))) {
-          if (selectedTemplate === template.id) selectedTemplate = null;
-          renderTemplates();
-          byId("template-add-secondary").focus();
-          notify("تم حذف القالب.");
+    const edit = iconButton("edit", "تعديل قالب " + template.name, () => templateEditor(template));
+    const remove = iconButton("trash", "حذف قالب " + template.name, () =>
+      confirmRemoval("سيتم حذف قالب «" + template.name + "».", () => {
+        if (save(latest => ({ ...latest, templates: latest.templates.filter(item => item.id !== template.id) }))) {
+          byId("template-form").hidden = true;
+          renderTemplatePicker();
+          renderTemplateList();
         }
-      });
-    }, "icon-button danger");
+      }), "icon-button danger");
     row.append(choice, edit, remove);
     return row;
-  });
-  list.replaceChildren(...rows);
-  if (!rows.length) list.append(element("p", { className: "history-empty", text: "لا توجد قوالب محفوظة." }));
-}
-
-function openTemplateEditor(template) {
-  editingTemplate = template?.id ?? null;
-  byId("template-dialog-title").textContent = template ? "تعديل القالب" : "إضافة قالب";
-  byId("template-name").value = template?.name ?? "";
-  byId("template-body").value = template?.body ?? "";
-  templateDialog.showModal();
-  byId("template-name").focus();
+  }));
 }
 
 function saveTemplate(event) {
@@ -231,176 +631,17 @@ function saveTemplate(event) {
     (name ? byId("template-body") : byId("template-name")).focus();
     return;
   }
-  const template = {
-    id: editingTemplate || globalThis.crypto?.randomUUID?.() || "template-" + Date.now() + "-" + Math.random().toString(36).slice(2),
-    name, body, updatedAt: Date.now()
-  };
-  const success = updateState(current => {
-    const templates = current.templates.some(item => item.id === template.id)
-      ? current.templates.map(item => item.id === template.id ? template : item)
-      : [...current.templates, template];
-    return { ...current, templates };
-  });
-  if (success) {
-    templateDialog.close();
-    renderTemplates();
+  const id = editingTemplate || importer.newClient().id;
+  const template = { id, name, body, updatedAt: Date.now() };
+  if (save(latest => ({
+    ...latest, templates: latest.templates.some(item => item.id === id)
+      ? latest.templates.map(item => item.id === id ? template : item) : [...latest.templates, template]
+  }))) {
+    byId("template-form").hidden = true;
+    renderTemplatePicker();
+    renderTemplateList();
     byId("template-add").focus();
     notify("تم حفظ القالب.");
-  }
-}
-
-function fillDraft(entry) {
-  const selected = core.countries.find(item => entry.number.startsWith(item.code));
-  country.value = selected?.id ?? "EG";
-  phone.value = "+" + entry.number;
-  client.value = entry.name;
-  employee.value = entry.employee;
-  service.value = entry.service;
-  message.value = entry.message;
-  selectedTemplate = null;
-  showFieldError(message, "message-error", "");
-  setCountryVisibility();
-  refreshMessage();
-  renderTemplates();
-  byId("compose").scrollIntoView({ block: "start" });
-  phone.focus({ preventScroll: true });
-  notify("تم تحميل المحادثة. راجع المسودة واختر قناة الفتح.");
-}
-
-function historyRow(entry) {
-  const row = document.createElement("tr");
-  const key = core.historyKey(entry);
-  const cell = (label, content) => {
-    const node = element("td", { "data-label": label });
-    node.append(content);
-    return node;
-  };
-  const name = element("div");
-  name.append(element("strong", { text: entry.name || "بدون اسم", dir: "auto" }),
-    element("small", { text: entry.channel === "telegram" ? "تيليجرام" : "واتساب" }));
-  const status = element("select", { "aria-label": "حالة محادثة " + (entry.name || "+" + entry.number) });
-  for (const [code, label] of Object.entries(core.labels)) status.add(new Option(label, code));
-  status.value = entry.status;
-  status.addEventListener("change", () => {
-    const success = updateState(current => ({
-      ...current,
-      history: current.history.map(item => core.historyKey(item) === key
-        ? { ...item, status: status.value, updatedAt: Date.now() } : item)
-    }));
-    if (!success) status.value = entry.status;
-    else {
-      entry.status = status.value;
-      notify("تم تحديث الحالة.");
-    }
-  });
-
-  const reopen = element("button", { className: "button quiet", type: "button", text: "إعادة فتح" });
-  reopen.prepend(icon("refresh"));
-  reopen.addEventListener("click", () => fillDraft(entry));
-  const remove = iconButton("trash", "حذف محادثة " + (entry.name || "+" + entry.number), () => {
-    requestConfirmation("حذف المحادثة", "سيتم إزالة هذه المحادثة من السجل على هذا المتصفح.", "حذف المحادثة", () => {
-      if (updateState(current => ({ ...current, history: current.history.filter(item => core.historyKey(item) !== key) }))) {
-        renderHistory();
-        byId("search-input").focus();
-        notify("تم حذف المحادثة.");
-      }
-    });
-  }, "icon-button danger");
-  const actions = element("div", { className: "row-actions" });
-  actions.append(reopen, remove);
-  row.append(cell("العميل", name), cell("الرقم الدولي", element("bdi", { dir: "ltr", text: "+" + entry.number })),
-    cell("آخر فتح", element("time", { datetime: new Date(entry.openedAt).toISOString(), text: dateFormat.format(entry.openedAt) })),
-    cell("الحالة", status), cell("الإجراءات", actions));
-  return row;
-}
-
-function renderHistory() {
-  const query = core.digits(byId("search-input").value.trim()).toLocaleLowerCase("ar");
-  const phoneQuery = /^[+0-9\s().\-–]+$/.test(query) ? query.replace(/[^\d]/g, "").replace(/^00/, "") : "";
-  const result = state.history.filter(item => {
-    const localQuery = phoneQuery.replace(/^0/, "");
-    return !query || item.name.toLocaleLowerCase("ar").includes(query) ||
-      (phoneQuery && (item.number.includes(phoneQuery) || (phoneQuery.startsWith("0") && localQuery && item.number.endsWith(localQuery))));
-  }).sort((a, b) => b.openedAt - a.openedAt);
-  byId("history-list").replaceChildren(...result.map(historyRow));
-  byId("history-total").textContent = numberFormat.format(result.length) + " في السجل";
-  byId("table-wrapper").hidden = !result.length;
-  byId("history-empty").hidden = !!result.length;
-  byId("history-clear").hidden = !state.history.length;
-  byId("history-empty-text").textContent = query ? "لا توجد نتائج مطابقة." : "سيظهر هنا أول رقم تفتح له محادثة.";
-}
-
-function clearHistory() {
-  requestConfirmation("مسح سجل المحادثات", "سيتم حذف سجل المحادثات من هذا المتصفح. ستظل قوالب الرسائل متاحة.", "مسح السجل", () => {
-    if (updateState(current => ({ ...current, history: [] }))) {
-      renderHistory();
-      byId("search-input").focus();
-      notify("تم مسح سجل المحادثات.");
-    }
-  });
-}
-
-function exportBackup() {
-  const backup = {
-    format: "so7ba-chat", version: 1, exportedAt: new Date().toISOString(),
-    templates: state.templates, history: state.history
-  };
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = element("a", { href: url, download: "so7ba-backup-" + backup.exportedAt.slice(0, 10) + ".json" });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  notify("تم تجهيز ملف القوالب والسجل للتنزيل.");
-}
-
-async function importBackup(event) {
-  const input = event.target;
-  const file = input.files[0];
-  input.value = "";
-  if (!file) return;
-  if (file.size > 12 * 1024 * 1024) {
-    notify("ملف النسخة الاحتياطية أكبر من 12 ميغابايت.");
-    return;
-  }
-  try {
-    const backup = core.parseBackup((await file.text()).replace(/^\uFEFF/, ""));
-    requestConfirmation("استيراد القوالب والسجل",
-      `الملف يضم ${numberFormat.format(backup.templates.length)} قالب و${numberFormat.format(backup.history.length)} محادثة. سيتم دمج البيانات والاحتفاظ بأحدث نسخة من كل عنصر متكرر.`,
-      "استيراد", () => {
-        const success = updateState(current => ({
-          templates: core.mergeNewest(current.templates, backup.templates, item => item.id),
-          history: core.mergeNewest(current.history, backup.history, core.historyKey)
-        }));
-        if (success) {
-          renderTemplates();
-          renderHistory();
-          notify("تم استيراد القوالب وسجل المحادثات.");
-        }
-      });
-  } catch (error) {
-    notify(error instanceof SyntaxError ? "الملف ليس نسخة JSON صالحة." : "تعذّر استيراد الملف. " + error.message);
-  }
-}
-
-async function copyMessage() {
-  const rendered = checkedMessage();
-  if (rendered === null) return;
-  if (!rendered) {
-    showFieldError(message, "message-error", "اكتب رسالة أو اختر قالبًا أولًا.");
-    message.focus();
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(rendered);
-    notify("تم نسخ الرسالة.");
-  } catch {
-    const dialog = byId("copy-dialog");
-    const field = byId("copy-text");
-    field.value = rendered;
-    dialog.showModal();
-    field.select();
   }
 }
 
@@ -454,61 +695,124 @@ function uploadLogo(event) {
   reader.readAsDataURL(file);
 }
 
+function renderAll() {
+  renderStats();
+  renderClients();
+  renderReview();
+  refreshTarget();
+}
+
 function init() {
-  for (const item of core.countries) {
-    country.add(new Option(`${item.name} (\u200e+${item.code}\u200e)`, item.id));
+  try {
+    state = readState();
+  } catch {
+    notify("تعذّرت قراءة البيانات المحلية.");
   }
-  country.add(new Option("كود دولة آخر", "custom"));
+  for (const option of core.countries) country.add(new Option(`${option.name} (\u200e+${option.code}\u200e)`, option.id));
   country.value = "EG";
-  setCountryVisibility();
-
-  for (const field of [phone, customCountry]) field.addEventListener("input", refreshPhone);
-  country.addEventListener("change", setCountryVisibility);
-
-  for (const field of [message, client, employee, service]) {
-    field.addEventListener("input", () => {
-      showFieldError(message, "message-error", "");
+  setStatusOptions(byId("selected-status"));
+  setStatusOptions(byId("edit-status"));
+  byId("selected-status").addEventListener("change", event => {
+    if (currentId && changeStatus(currentId, event.target.value)) renderAll();
+    else refreshTarget();
+  });
+  target.addEventListener("input", () => {
+    if (currentId) {
+      currentId = null;
+      preferredChannel = "";
+      clientName.value = "";
+      renderClients();
       refreshMessage();
-    });
+    }
+    refreshTarget();
+  });
+  country.addEventListener("change", refreshTarget);
+  byId("reset-selection").addEventListener("click", resetSelection);
+  byId("next-client").addEventListener("click", nextClient);
+  byId("review-more").addEventListener("click", () => { reviewLimit += 20; renderReview(); });
+  for (const id of ["search-input", "status-filter"]) {
+    byId(id).addEventListener("input", () => { listPage = 0; renderClients(); });
   }
+  byId("page-prev").addEventListener("click", () => { listPage--; renderClients(); });
+  byId("page-next").addEventListener("click", () => { listPage++; renderClients(); });
 
-  document.querySelectorAll("[data-token]").forEach(button => button.addEventListener("click", () => {
-    const field = button.closest("dialog") ? byId("template-body") : message;
-    const token = "{" + button.dataset.token + "}";
-    const { selectionStart, selectionEnd } = field;
-    if (field.value.length - (selectionEnd - selectionStart) + token.length > field.maxLength) return;
-    field.setRangeText(token, selectionStart, selectionEnd, "end");
-    field.dispatchEvent(new Event("input"));
-    field.focus();
-  }));
-
-  byId("compose-form").addEventListener("submit", event => event.preventDefault());
-  byId("whatsapp-button").addEventListener("click", () => openChat("whatsapp"));
-  document.addEventListener("keydown", event => {
-    if (event.ctrlKey && event.key === "Enter" && !event.isComposing && !event.repeat && !document.querySelector("dialog[open]")) {
-      event.preventDefault();
-      openChat("whatsapp");
+  byId("upload-button").addEventListener("click", () => byId("import-file").click());
+  byId("import-file").addEventListener("change", readImport);
+  byId("paste-button").addEventListener("click", () => {
+    byId("paste-dialog").showModal();
+    byId("paste-text").focus();
+  });
+  byId("paste-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const text = byId("paste-text").value;
+    try {
+      if (new Blob([text]).size > 8 * 1024 * 1024) throw new Error("القائمة أكبر من 8 ميغابايت.");
+      if (importRows([{ name: "قائمة ملصوقة", rows: importer.textRows(text) }])) {
+        byId("paste-dialog").close();
+        byId("paste-text").value = "";
+      }
+    } catch (error) {
+      byId("paste-dialog").close();
+      importFeedback(error.message, true);
     }
   });
-  byId("telegram-button").addEventListener("click", () => openChat("telegram"));
-  byId("copy-button").addEventListener("click", copyMessage);
-  byId("template-add").addEventListener("click", () => openTemplateEditor());
-  byId("template-add-secondary").addEventListener("click", () => openTemplateEditor());
+  byId("export-button").addEventListener("click", exportWorkbook);
+  byId("client-form").addEventListener("submit", saveEditedClient);
+  byId("client-remove").addEventListener("click", () => {
+    const { id, name } = editingClient.client;
+    confirmRemoval("سيتم حذف " + (name ? "«" + name + "»" : "هذا العميل") + " من القائمة المحلية.", () => {
+      if (!save(latest => ({ ...latest, clients: latest.clients.filter(item => item.id !== id) }))) return;
+      byId("client-dialog").close();
+      if (currentId === id) resetSelection();
+      else renderAll();
+      notify("تم حذف العميل.");
+    });
+  });
   byId("template-form").addEventListener("submit", saveTemplate);
-  byId("search-input").addEventListener("input", renderHistory);
-  byId("history-clear").addEventListener("click", clearHistory);
-  byId("export-button").addEventListener("click", exportBackup);
-  byId("import-button").addEventListener("click", () => byId("import-file").click());
-  byId("import-file").addEventListener("change", importBackup);
-
+  byId("templates-open").addEventListener("click", () => {
+    renderTemplateList();
+    byId("template-form").hidden = true;
+    byId("template-dialog").showModal();
+  });
+  byId("template-add").addEventListener("click", () => templateEditor());
+  byId("template-cancel").addEventListener("click", () => { byId("template-form").hidden = true; });
+  byId("template-select").addEventListener("change", event => {
+    const template = state.templates.find(item => item.id === event.target.value);
+    if (template) message.value = template.body;
+    refreshMessage();
+  });
+  [message, clientName, byId("service-name"), byId("employee-name")].forEach(field => {
+    field.addEventListener("input", refreshMessage);
+  });
+  document.querySelectorAll("[data-token]").forEach(button => button.addEventListener("click", () => {
+    const field = button.closest("#template-dialog") ? byId("template-body") : message;
+    const token = "{" + button.dataset.token + "}";
+    if (field.value.length - (field.selectionEnd - field.selectionStart) + token.length > field.maxLength) return;
+    field.setRangeText(token, field.selectionStart, field.selectionEnd, "end");
+    if (field === message) refreshMessage();
+    field.focus();
+  }));
+  document.querySelectorAll("[data-channel]").forEach(button => button.addEventListener("click", () => openChannel(button.dataset.channel)));
+  byId("copy-button").addEventListener("click", async () => {
+    const text = checkedMessage(true);
+    if (text === null) return;
+    if (await writeClipboard(text)) notify("تم نسخ الرسالة.");
+    else manualCopy(text);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Enter" && event.ctrlKey && !event.repeat && !event.isComposing && !document.querySelector("dialog[open]")) {
+      event.preventDefault();
+      openChannel("whatsapp");
+    }
+  });
   document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
   byId("confirm-action").addEventListener("click", () => {
-    const callback = confirmCallback;
-    confirmCallback = null;
-    confirmDialog.close();
-    callback?.();
+    const action = clearAction;
+    clearAction = null;
+    byId("confirm-dialog").close();
+    action?.();
   });
-  confirmDialog.addEventListener("close", () => { confirmCallback = null; });
+  byId("confirm-dialog").addEventListener("close", () => { clearAction = null; });
 
   const settings = byId("settings-dialog");
   byId("settings-open").addEventListener("click", () => {
@@ -525,15 +829,11 @@ function init() {
       notify("تعذّر حذف الشعار المحلي.");
     }
   });
-
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     installPrompt = event;
   });
-  window.addEventListener("appinstalled", () => {
-    installPrompt = null;
-    byId("install").hidden = true;
-  });
+  window.addEventListener("appinstalled", () => { byId("install").hidden = true; });
   byId("install").hidden = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   byId("install").addEventListener("click", async () => {
     if (installPrompt) {
@@ -551,17 +851,14 @@ function init() {
     settings.showModal();
   });
   if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-      notify("تعذّر تجهيز ملفات التطبيق للعمل بدون إنترنت.");
-    });
+    navigator.serviceWorker.register("./sw.js").catch(() => notify("تعذّر تجهيز التطبيق للعمل دون اتصال."));
   }
-
   window.addEventListener("storage", event => {
     if (event.key === storageKey || event.key === null) {
       try {
         state = readState();
-        renderTemplates();
-        renderHistory();
+        renderTemplatePicker();
+        renderAll();
       } catch {
         notify("تعذّر تحديث البيانات من التبويب الآخر.");
       }
@@ -570,9 +867,9 @@ function init() {
   });
 
   renderLogo();
-  renderTemplates();
-  renderHistory();
+  renderTemplatePicker();
   refreshMessage();
+  renderAll();
 }
 
 init();
