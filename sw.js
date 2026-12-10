@@ -1,9 +1,9 @@
 "use strict";
 
 const prefix = "so7ba-chat:" + self.registration.scope + ":";
-const cacheName = prefix + "v2";
+const cacheName = prefix + "v4";
 const files = [
-  "./index.html", "./styles.css", "./core.js", "./import.js", "./app.js", "./vendor/xlsx.full.min.js", "./manifest.webmanifest",
+  "./index.html", "./styles.css", "./core.js", "./import.js", "./app.js", "./team.js", "./supabase-config.js", "./vendor/xlsx.full.min.js", "./vendor/supabase.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
   "./assets/arabic-regular.woff", "./assets/arabic-bold.woff"
 ];

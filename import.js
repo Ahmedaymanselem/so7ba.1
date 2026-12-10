@@ -6,11 +6,13 @@
   const statuses = { new: "لسه", sent: "اتبعتله", replied: "رد", followup: "متابعة" };
   const aliases = {
     name: ["name", "fullname", "customer", "customername", "client", "clientname", "contact", "contactname", "اسم", "الاسم", "اسم العميل", "العميل", "اسم المطعم", "اسم النشاط", "الاسم بالكامل"],
-    phone: ["phone", "phonenumber", "mobile", "mobilenumber", "number", "whatsapp", "whatsappnumber", "tel", "telephone", "رقم", "الرقم", "رقم العميل", "رقم الهاتف", "رقم الموبايل", "هاتف", "موبايل", "تليفون", "واتساب", "واتس", "واتس اب", "واتساب رقم", "رقم واتساب"],
+    phone: ["phone", "phonenumber", "mobile", "mobilenumber", "number", "whatsapp", "whatsappnumber", "tel", "telephone", "رقم", "الرقم", "رقم العميل", "رقم الهاتف", "رقم الموبايل", "هاتف", "موبايل", "تليفون", "واتساب", "واتس", "واتس اب", "واتساب رقم", "رقم واتساب", "رقم التواصل", "رابط واتساب"],
     telegram: ["telegram", "telegramusername", "telegramlink", "telegramhandle", "tg", "تيليجرام", "تليجرام", "تلجرام", "يوزر تيليجرام", "رابط تيليجرام"],
     telegramPhone: ["telegramphone", "telegramnumber", "رقم تيليجرام", "رقم تليجرام"],
     instagram: ["instagram", "instagramusername", "instagramlink", "instagramhandle", "ig", "insta", "انستجرام", "انستغرام", "انستا", "يوزر انستجرام", "رابط انستجرام"],
-    status: ["status", "stage", "state", "الحالة", "حالة", "حالة العميل"]
+    status: ["status", "stage", "state", "الحالة", "حالة", "حالة العميل", "حالة التواصل"],
+    social: ["الرابط المدرج للنشاط", "الرابط الاجتماعي", "رابط الحساب", "social", "sociallink"],
+    ignore: ["م", "مسلسل", "الرقم المسلسل", "تسلسل", "رقم تسلسلي", "serial", "index", "order", "no", "#", "المدينة", "النوع", "حالة الموقع في الدليل", "مصدر الرقم والفحص", "ملاحظات", "المصدر", "البند", "التوضيح"]
   };
   const normalizeKey = value => value.toLowerCase().normalize("NFKC").replace(/[أإآ]/g, "ا")
     .replace(/[\u064b-\u065fـ]/g, "").replace(/[\s_.-]+/g, "");
@@ -21,6 +23,8 @@
   statusMap.set("تمالارسال", "sent");
   statusMap.set("جديد", "new");
   statusMap.set("تم", "sent");
+  statusMap.set("لميتمالتواصل", "new");
+  statusMap.set("تمالتواصل", "sent");
 
   function clean(value) {
     return String(value ?? "").trim().replace(/^\uFEFF/, "");
@@ -170,6 +174,10 @@
       (phonePattern.test(core.digits(value)) && /[0-9]/.test(core.digits(value)));
   }
 
+  function supportedLink(text) {
+    return /^(?:https?:\/\/)?(?:www\.)?(?:wa\.me|api\.whatsapp\.com|t\.me|telegram\.me|instagram\.com|ig\.me)\//i.test(text);
+  }
+
   function rowCandidate(row, hints, country) {
     const client = newClient();
     const issues = new Set();
@@ -188,16 +196,29 @@
       const link = clean(cell.link);
       if (!text && !link) return;
       const key = hints[index];
+      if (key === "ignore") return;
+      if (key === "social") {
+        const social = link || text;
+        if (/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:p|reel|reels|stories)\//i.test(social)) return;
+        if (supportedLink(social) || social.startsWith("@")) add(parseContact(social, "", country));
+        return;
+      }
       if (link) {
-        add(parseContact(link, "", country));
+        if (supportedLink(link) || fields.includes(key)) add(parseContact(link, fields.includes(key) ? key : "", country));
         if (key === "name" && text && text !== link) explicitName = text;
         return;
       }
       const caption = statusMap.get(normalizeKey(text));
-      if (key === "status" && caption) {
-        client.status = caption;
+      if (key === "status") {
+        if (caption) client.status = caption;
         return;
       }
+      if (key === "name") {
+        explicitName = text;
+        return;
+      }
+      if (/^https?:\/\//i.test(text) && !supportedLink(text)) return;
+      if (!key && /^[0-9]{1,5}$/.test(core.digits(text))) return;
       if (contactCandidate(text)) {
         add(parseContact(text, fields.includes(key) ? key : "", country));
         return;
@@ -230,28 +251,46 @@
           !/^(?:n\/a|none|null|—|-)$/i.test(rest)) unknownNames.push(found ? rest : text);
       else if (key === "phone" && !found && !caption && /\p{L}/u.test(text) && !/^(?:n\/a|none|null)$/i.test(text)) unknownNames.push(text);
     });
-    client.name = (explicitName || unknownNames[0] || "").slice(0, 120);
+    client.name = (explicitName || (!hints.includes("name") ? unknownNames[0] : "") || "").slice(0, 120);
     if (!fields.some(field => client[field])) issues.add("لا توجد وسيلة تواصل واضحة");
     return { client, issues: [...issues] };
+  }
+
+  function cells(row) {
+    return row.map(cell => cell && typeof cell === "object" ? cell : { text: cell });
+  }
+
+  function inspectSheet(sheet) {
+    const maxColumns = sheet.rows.reduce((largest, row) => Math.max(largest, row.length), 0);
+    const headerIndex = sheet.rows.slice(0, 15).findIndex(raw => {
+      const row = cells(raw);
+      const recognized = row.map(cell => heading(clean(cell.text))).filter(key => key && key !== "ignore");
+      return recognized.length > 0 && row.every(cell => !contactCandidate(clean(cell.text)) && !cell.link);
+    });
+    const header = headerIndex < 0 ? [] : cells(sheet.rows[headerIndex]).map(cell => clean(cell.text));
+    return { headerIndex, header, maxColumns, hints: header.map(heading) };
   }
 
   function scanSheets(sheets, country = "EG") {
     const candidates = [];
     const review = [];
     let read = 0;
-    for (const { name, rows, start = 1 } of sheets) {
-      let hints = [];
-      for (let index = 0; index < rows.length; index++) {
-        const row = rows[index].map(cell => cell && typeof cell === "object" ? cell : { text: cell });
-        if (!row.some(cell => clean(cell.text) || cell.link)) continue;
-        const current = row.map(cell => heading(clean(cell.text)));
-        const known = current.filter(Boolean).length;
-        const header = known > 0 && (known >= 2 || row.filter(cell => clean(cell.text)).length === 1) &&
-          row.every(cell => !contactCandidate(clean(cell.text)) && !cell.link);
-        if (header) {
-          hints = current;
-          continue;
+    for (const sheet of sheets) {
+      const { name, rows, start = 1, mapping = {}, hasHeader } = sheet;
+      const plan = inspectSheet(sheet);
+      const firstHeader = hasHeader === false ? -1 : hasHeader === true && plan.headerIndex < 0
+        ? rows.findIndex(row => cells(row).some(cell => clean(cell.text) || cell.link)) : plan.headerIndex;
+      const hints = firstHeader < 0 ? [] : cells(rows[firstHeader]).map(cell => heading(clean(cell.text)));
+      for (const [field, column] of Object.entries(mapping)) {
+        if (column === "auto") continue;
+        for (let index = 0; index < hints.length; index++) {
+          if (hints[index] === field) hints[index] = "ignore";
         }
+        if (column !== "skip") hints[Number(column)] = field;
+      }
+      for (let index = firstHeader < 0 ? 0 : firstHeader + 1; index < rows.length; index++) {
+        const row = cells(rows[index]);
+        if (!row.some(cell => clean(cell.text) || cell.link)) continue;
         if (++read > 5000) throw new Error("الحد الأقصى لكل عملية استيراد 5000 صف.");
         const result = rowCandidate(row, hints, country);
         const entry = {
@@ -311,7 +350,7 @@
     return { clients: [...map.values()], review, added, duplicates };
   }
 
-  const api = { statuses, fields, newClient, parseContact, quickTargets, routes, messageUrl, textRows, scanSheets, mergeClients };
+  const api = { statuses, fields, newClient, parseContact, quickTargets, routes, messageUrl, textRows, inspectSheet, scanSheets, mergeClients };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.So7baImport = api;
 }());

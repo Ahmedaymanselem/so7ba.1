@@ -288,3 +288,48 @@ progress::-moz-progress-bar{background:var(--green)}
   .editor-grid{grid-template-columns:1fr}
   .compose-footer .compose-note{font-size:.72rem}
 }
+
+/* Shared team workspace */
+.locked .site-header nav,.locked .header-actions{display:none}
+.auth-shell{width:min(420px,calc(100% - 2rem));margin:clamp(2rem,10vh,8rem) auto}
+.auth-shell h1{font-size:1.35rem;color:var(--green)}
+.auth-shell form{display:grid;gap:.85rem}
+.auth-shell form button{justify-self:start}
+#account-name{font-size:.83rem;font-weight:700;color:var(--green)}
+.header-actions{flex-wrap:wrap;justify-content:end}
+.metrics button{border:0;border-inline-start:1px solid var(--border);border-radius:6px;background:#fff;min-height:50px;padding:.22rem .3rem}
+.metrics button:hover,.metrics button[aria-pressed="true"]{background:var(--tint)}
+.metrics button span{display:block;color:var(--muted);font-size:.8rem}
+.metrics button bdi{display:block;font:750 1.19rem/1.3 system-ui,sans-serif;color:var(--green)}
+.team-card{margin-top:1rem}
+.team-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-inline-start:auto}
+.task-list,.performance-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}
+.task-item,.performance-item{padding:.75rem;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}
+.task-item h3,.performance-item h3{color:var(--green);font-size:1rem}
+.task-item p,.work-list,.performance-item p{color:var(--muted);font-size:.85rem}
+.task-item .button,.task-item .icon-button{margin-top:.35rem}
+.activity-title{font-size:1rem;margin-top:1rem;margin-bottom:.4rem;color:var(--green)}
+.work-list>p{padding:.35rem 0;border-bottom:1px solid var(--border)}
+.task-days{display:flex;flex-wrap:wrap;gap:.4rem}
+.task-days label,.preview-options>label:not(.field){display:flex;align-items:center;gap:.25rem;font-size:.85rem}
+.task-days input,.preview-options input{width:1.1rem;min-height:auto;inline-size:1.1rem;block-size:1.1rem;accent-color:var(--green)}
+#task-form fieldset{border:1px solid var(--border);border-radius:9px;margin:.65rem 0}
+.performance-item dl{margin:.45rem 0;display:grid;grid-template-columns:1fr auto;gap:.2rem .45rem;font-size:.88rem}
+.performance-item dd{margin:0}
+.delta.up{color:#176534}.delta.down{color:#9c3028}
+.daily-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem;min-height:151px;background:#f8faf7;border:1px solid var(--border);border-radius:9px;padding:.45rem}
+.daily-column{display:grid;grid-template-rows:auto 100px auto;justify-items:center;font-size:.8rem;text-align:center}
+.bar-track{display:flex;flex-direction:column-reverse;justify-content:start;align-self:end;width:min(22px,55%);height:100px;border-bottom:1px solid #b7c9b9}
+.bar-segment,.legend-dot{display:block;background:#0F3B22}.series-1{background:#56866a}.series-2{background:#C9A53A}
+.chart-legend{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-top:.45rem;font-size:.82rem}
+.chart-legend span{display:inline-flex;align-items:center;gap:.25rem}.legend-dot{inline-size:.62rem;block-size:.62rem;border-radius:50%}
+.wide-dialog{width:min(805px,calc(100% - 1.5rem))}
+.preview-options{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end}
+.preview-options .field{flex:1;min-width:9rem}
+.column-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;margin-block:.6rem}
+.preview-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:.45rem;border-bottom:1px solid var(--border);padding:.35rem 0;font-size:.82rem;overflow-wrap:anywhere}
+.preview-row small{color:var(--muted)}
+#preview-summary{margin:.4rem 0;color:var(--green)}
+@media(max-width:940px){.header-inner{grid-template-columns:auto 1fr auto}nav a{padding-inline:.35rem}nav a svg{display:none}}
+@media(max-width:780px){.header-inner{grid-template-columns:1fr 1fr}.header-inner nav{grid-row:2;grid-column:1/-1;justify-content:space-between;flex-wrap:wrap}.header-inner nav a{flex:1}.header-actions .button{min-height:34px}.header-actions #install span{display:none}.task-list,.performance-list{grid-template-columns:repeat(2,minmax(0,1fr))}.team-actions{margin-inline-start:0}}
+@media(max-width:520px){.task-list,.performance-list{grid-template-columns:1fr}.column-map{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-row{grid-template-columns:1fr}.daily-bars{gap:.15rem}.metrics button span{font-size:.72rem}.chart-legend{gap:.4rem}}
