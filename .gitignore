@@ -1,0 +1,12 @@
+# Local environment and deployment artifacts
+.env
+.env.*
+!.env.example
+.vercel/
+node_modules/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
