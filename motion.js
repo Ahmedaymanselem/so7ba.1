@@ -1,11 +1,14 @@
-/* SO7BA - the opening moment, every open: quick, warm, and skippable. */
+/* SO7BA - the opening moment: the vault dial, the bloom, then the iris opens. */
 (function () {
   "use strict";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var HOLD = 1080, OUT = 320, timerA = null, timerB = null;
+  /* the reference clip runs five to seven seconds: dial, bloom, iris */
+  var HOLD = 4600, IRIS = 1100, FAILSAFE = 8200;
+  var timerA = null, timerB = null, timerC = null;
 
   function markup(greeting) {
-    return '<div class="vault-inner">' +
+    return '<div class="vault-bloom"></div>' +
+      '<div class="vault-inner">' +
       '<div class="vault-greet" id="vault-greet"></div>' +
       '<div class="vault-dial"><div class="vault-ring a"></div><div class="vault-ring b"></div>' +
       '<div class="vault-key"><svg viewBox="0 0 24 24"><path d="M12 3.5c3.6 0 6.5 2.9 6.5 6.5v10.5H5.5V10c0-3.6 2.9-6.5 6.5-6.5z"/>' +
@@ -15,35 +18,49 @@
   }
 
   function clear() {
-    clearTimeout(timerA);
-    clearTimeout(timerB);
+    clearTimeout(timerA); clearTimeout(timerB); clearTimeout(timerC);
     document.querySelectorAll(".vault").forEach(function (node) { node.remove(); });
   }
 
-  function close(node) {
+  function close(node, instant) {
     if (!node || node.classList.contains("done")) return;
+    clearTimeout(timerA);
     node.classList.add("done");
+    if (instant) node.classList.add("instant");
     clearTimeout(timerB);
-    timerB = setTimeout(function () { node.remove(); }, OUT);
+    timerB = setTimeout(function () { node.remove(); }, instant ? 260 : IRIS + 60);
+  }
+
+  function start(node) {
+    var greet = node.querySelector(".vault-greet");
+    if (greet && !greet.textContent) greet.textContent = window.so7baVault.greeting || "أهلًا بيك";
+    window.so7baSound?.play("unlock");
+    node.addEventListener("click", function () { close(node, true); });
+    node.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" || event.key === "Enter" || event.key === " ") close(node, true);
+    });
+    clearTimeout(timerA);
+    timerA = setTimeout(function () { close(node); }, HOLD);
+    clearTimeout(timerC);
+    /* whatever happens with the animation, the app is never held hostage */
+    timerC = setTimeout(function () { clear(); }, FAILSAFE);
   }
 
   function play() {
     if (reduce) return;
-    clear();
-    var node = document.createElement("div");
-    node.className = "vault";
-    node.id = "vault";
-    node.setAttribute("aria-hidden", "true");
-    node.innerHTML = markup();
-    document.body.append(node);
-    var greet = node.querySelector(".vault-greet");
-    if (greet) greet.textContent = window.so7baVault?.greeting || "أهلًا بيك";
-    window.so7baSound?.play("unlock");
-    node.addEventListener("click", function () { close(node); });
-    node.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" || event.key === "Enter" || event.key === " ") close(node);
-    });
-    timerA = setTimeout(function () { close(node); }, HOLD);
+    try {
+      clear();
+      var node = document.createElement("div");
+      node.className = "vault";
+      node.id = "vault";
+      node.setAttribute("aria-hidden", "true");
+      node.innerHTML = markup();
+      document.body.append(node);
+      start(node);
+    } catch (error) {
+      if (window.console) console.error("vault", error);
+      clear();
+    }
   }
 
   function setGreeting(text) {
@@ -57,14 +74,12 @@
     var node = document.getElementById("vault");
     if (!node) { play(); return; }
     if (reduce) { node.remove(); return; }
-    var greet = node.querySelector(".vault-greet");
-    if (greet) greet.textContent = "أهلًا بيك";
-    window.so7baSound?.play("unlock");
-    node.addEventListener("click", function () { close(node); });
-    node.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" || event.key === "Enter" || event.key === " ") close(node);
-    });
-    timerA = setTimeout(function () { close(node); }, HOLD);
+    if (!node.querySelector(".vault-bloom")) {
+      var bloom = document.createElement("div");
+      bloom.className = "vault-bloom";
+      node.prepend(bloom);
+    }
+    start(node);
   }
 
   window.so7baVault = { play: play, clear: clear, setGreeting: setGreeting, greeting: "" };

@@ -15,11 +15,12 @@
 | الاسم | القيمة |
 | --- | --- |
 | `VAPID_PUBLIC` | `BCNetsdk_eGiSvn__pAUcycRV9EPEAWu6LuwneRCjFTCLDgjdSv-Lr3_CdgWE1cOlgKs8h49Al10oljfAWXBxKE` |
-| `VAPID_PRIVATE` | `mrUzoQ3hvjrtPMTdQdZ3QEOuyIYBYF21sdjh-B11adk` |
+| `VAPID_PRIVATE` | `<YOUR_PRIVATE_KEY>` |
 | `VAPID_SUBJECT` | `mailto:team@so7ba.com` |
 | `NUDGE_SECRET` | أي كلمة سر من عندك، مثلًا `so7ba-2026` |
 
-المفتاح الخاص ده بتاع مشروعك انت. بعد ما تحطه في Supabase امسح الملف `push/vapid-private.txt` من المستودع.
+**المفتاح الخاص يتحط في Supabase Secrets بس — ما يتحطش في المستودع ولا في أي ملف على GitHub أبدًا.**
+
 
 ## 3) شغّل `push/push.sql`
 

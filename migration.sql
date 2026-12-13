@@ -104,7 +104,7 @@ begin
       execute $q$
         insert into public.so7ba_team_rules (member_id, active, can_lock, can_unlock, can_manage, grace)
         select m.id::text, true, true,
-               (m.name in ('سليمان', 'مازن')),
+               (m.name in ('سيمو', 'مازن')),
                true,
                20
         from public.so7ba_members m
@@ -179,6 +179,21 @@ grant select, insert, update on public.so7ba_week_window   to authenticated;
 grant select, insert, update, delete on public.so7ba_client_claims to authenticated;
 grant select, insert, update, delete on public.so7ba_send_proofs   to authenticated;
 
+-- 9b) أجهزة التنبيهات (بتتستخدم لو شغّلت تنبيهات الموبايل)
+create table if not exists public.so7ba_push_subs (
+  endpoint   text primary key,
+  member_id  text not null,
+  p256dh     text not null default '',
+  auth       text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table public.so7ba_push_subs enable row level security;
+drop policy if exists so7ba_push_read on public.so7ba_push_subs;
+drop policy if exists so7ba_push_write on public.so7ba_push_subs;
+create policy so7ba_push_read  on public.so7ba_push_subs for select to authenticated using (true);
+create policy so7ba_push_write on public.so7ba_push_subs for all to authenticated using (true) with check (true);
+grant select, insert, update, delete on public.so7ba_push_subs to authenticated;
+
 -- 10) الريل تايم: التعديل بيوصل لباقي الفريق في أقل من ثانية
 do $$
 declare
@@ -186,7 +201,7 @@ declare
 begin
   foreach t in array array[
     'so7ba_team_rules','so7ba_weekly_targets','so7ba_day_locks','so7ba_client_channels',
-    'so7ba_week_window','so7ba_client_claims','so7ba_send_proofs',
+    'so7ba_week_window','so7ba_client_claims','so7ba_send_proofs','so7ba_push_subs',
     'so7ba_clients','so7ba_review','so7ba_templates','so7ba_tasks','so7ba_work'
   ] loop
     begin

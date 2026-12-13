@@ -3,7 +3,7 @@
   "use strict";
 
   const DAY_SHIFT_HOURS = 3;                 // the business day closes at 3 AM Cairo
-  const DEFAULT_WEEKLY = 1000;               // fallback weekly target per member
+  // no shared fallback target: a member with no target set has no target and cannot be locked
   const WORK_DAYS = 5;                       // weekly target is spread over 5 work days
   const RULES_TABLE = "so7ba_team_rules";
   const TARGETS_TABLE = "so7ba_weekly_targets";
@@ -115,13 +115,36 @@
   function weekTargets(id) {
     return targets.filter(item => item.member_id === id && item.week_start === state.week);
   }
+  function roleKind(name) {
+    const text = String(name || "");
+    if (text.includes("مازن")) return "clients";
+    if (text.includes("أحمد")) return "backend";
+    if (text.includes("سيمو")) return "frontend";
+    return "other";
+  }
+  async function saveMemberTarget(id, amount) {
+    if (!canEditTargets()) { notify("وقت تعديل التارجت مقفول دلوقتي."); return false; }
+    const week = state.week;
+    const value = Math.max(0, Math.min(1000000, Math.round(Number(amount) || 0)));
+    const kind = roleKind(memberName(id));
+    const { error: clearError } = await cloud.from(TARGETS_TABLE).delete().eq("week_start", week).eq("member_id", id);
+    if (clearError) { console.error("inline target clear", clearError); notify("تعذّر حفظ التارجت دلوقتي. جرّب تاني."); return false; }
+    if (value > 0) {
+      const { error } = await cloud.from(TARGETS_TABLE).insert([{ member_id: id, week_start: week, kind, label: KINDS[kind] || "", amount: value }]);
+      if (error) { console.error("inline target", error); notify("تعذّر حفظ التارجت دلوقتي. جرّب تاني."); return false; }
+    }
+    await loadQuota();
+    render();
+    notify(value > 0 ? `تارجت ${memberName(id)} بقى ${value} في الأسبوع.` : `شيلنا تارجت ${memberName(id)}.`);
+    return true;
+  }
   function weeklyTarget(id) {
     const rows = weekTargets(id);
     const total = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
     if (total > 0) return total;
     const task = (state.tasks || []).find(item => item.owner_id === id && item.kind === "outreach" && item.week_start === state.week);
     if (task?.goal) return task.goal * WORK_DAYS;
-    return DEFAULT_WEEKLY;
+    return 0;                                  // no target set = no target, and no lock
   }
   function dailyTarget(id) {
     return Math.max(0, Math.ceil(weeklyTarget(id) / WORK_DAYS));
@@ -168,8 +191,9 @@
       quotaReady = true;
       quotaError = "";
     } catch (error) {
+      console.error("quota", error);
       quotaReady = false;
-      quotaError = error?.message || "تعذّر تحميل إعدادات الفريق.";
+      quotaError = "المساحة لسه بتتجهّز. جرّب تاني بعد شوية.";
     }
   }
 
@@ -231,7 +255,7 @@
       grace: Math.max(0, Number(row.querySelector("[data-grace]").value) || 0)
     }));
     const { error } = await cloud.from(RULES_TABLE).upsert(rows, { onConflict: "member_id" });
-    if (error) { notify("تعذّر الحفظ. " + error.message); return; }
+    if (error) { console.error("rules", error); notify("تعذّر حفظ إعدادات الفريق دلوقتي. جرّب تاني."); return; }
     await loadQuota();
     render();
     notify("اتحفظت إعدادات الفريق.");
@@ -307,10 +331,10 @@
       label: row.label || KINDS[row.kind] || "", amount: Number(row.amount) || 0
     }));
     const { error: clearError } = await cloud.from(TARGETS_TABLE).delete().eq("week_start", week);
-    if (clearError) { notify("تعذّر الحفظ. " + clearError.message); return; }
+    if (clearError) { console.error("targets clear", clearError); notify("تعذّر حفظ الأهداف دلوقتي. جرّب تاني."); return; }
     if (rows.length) {
       const { error } = await cloud.from(TARGETS_TABLE).insert(rows);
-      if (error) { notify("تعذّر الحفظ. " + error.message); return; }
+      if (error) { console.error("targets", error); notify("تعذّر حفظ الأهداف دلوقتي. جرّب تاني."); return; }
     }
     document.getElementById("targets-dialog").close();
     await loadQuota();
@@ -570,7 +594,7 @@
     const tiles = [
       { k: "السلسلة", v: `${stats.streak}`, s: stats.streak === 1 ? "يوم" : "يوم ورا بعض", lit: stats.streak > 0 },
       { k: "شاراتك", v: `${earned}`, s: `من ${BADGES.length}`, lit: earned > 0 },
-      { k: "أسبوعك", v: `${stats.weekDone}`, s: `من ${weeklyTarget(memberId)}`, lit: stats.weekDone > 0 },
+      { k: "أسبوعك", v: `${stats.weekDone}`, s: weeklyTarget(memberId) ? `من ${weeklyTarget(memberId)}` : "من غير هدف", lit: stats.weekDone > 0 },
       { k: "كأس الأسبوع", v: trophy ? trophy.name : "—", s: trophy ? "أسبوع نضيف" : "لسه محدش خلص", trophy: Boolean(trophy) }
     ];
     strip.replaceChildren(...tiles.map(tile => {
@@ -799,7 +823,7 @@
       return;
     }
     const { error } = await cloud.from(WINDOW_TABLE).upsert([next], { onConflict: "id" });
-    if (error) { notify("تعذّر الحفظ. " + error.message); return; }
+    if (error) { console.error("window", error); notify("تعذّر حفظ وقت التعديل دلوقتي. جرّب تاني."); return; }
     windowCfg = { open_dow: next.open_dow, open_hour: next.open_hour, close_dow: next.close_dow, close_hour: next.close_hour };
     windowReady = true;
     notify("اتحفظ وقت تعديل التارجت.");
@@ -912,7 +936,13 @@
       const row = { client_id: proofTarget.clientId, member_id: memberId, work_date: proofTarget.date,
         channel: proofTarget.channel, note: note.slice(0, 1200), image };
       const { error } = await cloud.from(PROOFS_TABLE).insert([row]);
-      if (error) { notify("تعذّر حفظ الإثبات. " + error.message); return; }
+      if (error) {
+        console.error("proof", error);
+        notify(error.code === "42P01" || /schema cache/i.test(error.message || "")
+          ? "الإثبات محتاج تحديث المساحة الأول. كلّم اللي بيدير المساحة."
+          : "تعذّر حفظ الإثبات دلوقتي. جرّب تاني.");
+        return;
+      }
       proofs.unshift({ ...row, created_at: new Date().toISOString() });
       document.getElementById("proof-dialog").close();
       notify("اتحفظ الإثبات.");
@@ -1071,7 +1101,7 @@
     const value = document.getElementById("channel-value").value.trim();
     if (!value) { notify("اكتب قيمة القناة الأول."); return; }
     const { error } = await cloud.from(CHANNELS_TABLE).insert([{ client_id: String(channelClient.id), kind, value }]);
-    if (error) { notify("تعذّر الإضافة. " + error.message); return; }
+    if (error) { console.error("channel", error); notify("تعذّر إضافة القناة دلوقتي. جرّب تاني."); return; }
     document.getElementById("channel-value").value = "";
     await loadQuota();
     renderChannelList();
@@ -1162,7 +1192,9 @@
     const leftNode = document.getElementById("my-left");
     if (leftNode) {
       const remaining = Math.max(0, myTarget - myDone);
-      leftNode.textContent = remaining ? `باقي ${remaining} على هدف النهارده` : "هدف النهارده خلص";
+      leftNode.textContent = !myTarget
+        ? "مفيش هدف متسجل عليك دلوقتي"
+        : remaining ? `باقي ${remaining} على هدف النهارده` : "هدف النهارده خلص";
     }
     const ringNode = document.getElementById("my-ring");
     if (ringNode) {
@@ -1175,7 +1207,9 @@
     const weekFill = document.getElementById("my-week-fill");
     if (weekFill) weekFill.style.width = Math.min(100, myWeekTarget ? myWeek * 100 / myWeekTarget : 0) + "%";
     const weekText = document.getElementById("my-week-text");
-    if (weekText) weekText.textContent = `الأسبوع: ${myWeek} من ${myWeekTarget}`;
+    if (weekText) weekText.textContent = myWeekTarget
+      ? `الأسبوع: ${myWeek} من ${myWeekTarget}`
+      : `الأسبوع: ${myWeek} · مفيش هدف أسبوعي متسجل`;
     const chip = document.getElementById("my-quota-state");
     if (chip) {
       const info = stateChip(myDone, myTarget, myLock);
@@ -1220,7 +1254,33 @@
           <p class="muted small">الأسبوع ${weekDone} / ${weekTarget} · سماح ${graceFor(member.id)}</p>
           ${unverifiedToday(member.id, today) ? `<span class="verified-pill no">${unverifiedToday(member.id, today)} من غير إثبات</span>` : `<span class="verified-pill">الإرسال كله بإثبات</span>`}
         </div>
-        <div class="team-meta"><b>${done}/${target}</b><span class="chip ${info.tone}">${info.text}</span></div>`;
+        <div class="team-meta"><b>${target ? `${done}/${target}` : `${done}`}</b><span class="chip ${info.tone}">${info.text}</span></div>`;
+      const editor = document.createElement("div");
+      editor.className = "target-inline";
+      if (canEditTargets()) {
+        const label = document.createElement("span");
+        label.textContent = "تارجت الأسبوع";
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        input.max = "1000000";
+        input.step = "10";
+        input.value = weekTarget;
+        input.setAttribute("aria-label", "تارجت " + member.name);
+        const commit = async () => {
+          if (Number(input.value) === weekTarget) return;
+          input.disabled = true;
+          const ok = await saveMemberTarget(member.id, input.value);
+          input.disabled = false;
+          if (!ok) input.value = weekTarget;
+        };
+        input.addEventListener("change", commit);
+        input.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); input.blur(); } });
+        editor.append(label, input);
+      } else {
+        editor.innerHTML = `<span class="muted small">تارجت الأسبوع ${weekTarget || "مش متحدد"}${canManage(memberId) ? " · التعديل بيفتح الخميس 3 الفجر" : ""}</span>`;
+      }
+      row.append(editor);
       if (member.id !== memberId) {
         const actions = document.createElement("div");
         actions.className = "team-actions-inline";
@@ -1294,6 +1354,36 @@
     if (progress) progress.textContent = Math.round((total - counts.new) * 100 / total) + "%";
     const hidden = document.getElementById("progress-bar");
     if (hidden) { hidden.max = total; hidden.value = total - counts.new; }
+  }
+
+  function renderComposeFeed() {
+    const host = document.getElementById("compose-feed");
+    if (!host) return;
+    const items = (state.work || []).slice().sort((a, b) => (b.work_date || "").localeCompare(a.work_date || ""));
+    const count = document.getElementById("compose-achievements-count");
+    const note = document.getElementById("compose-achievements-note");
+    const mine = items.filter(work => work.actor_id === memberId);
+    if (count) count.textContent = `${items.length} إنجاز · ${mine.length} بتاعك`;
+    if (note) note.textContent = items.length
+      ? "آخر اللي اتعمل في المساحة، من كل الفريق."
+      : "لسه مفيش إنجاز مسجل. أول رسالة تأكدها هتظهر هنا.";
+    if (!items.length) {
+      host.innerHTML = '<p class="empty-line">لسه مفيش إنجاز مسجل. ابعت أول عميل وأكد الإرسال.</p>';
+      return;
+    }
+    host.replaceChildren(...items.slice(0, 10).map(work => {
+      const client = (state.clients || []).find(item => item.id === work.client_id);
+      const row = document.createElement("div");
+      row.className = "feed-item";
+      const title = work.kind === "outreach"
+        ? `تواصل${client?.name ? " مع " + client.name : ""}`
+        : (state.tasks || []).find(task => task.id === work.task_id)?.title || "إنجاز يدوي";
+      row.innerHTML = `<span class="feed-dot"></span><span class="feed-text"></span><b class="feed-amount"><bdi dir="ltr"></bdi></b><time></time>`;
+      row.querySelector(".feed-text").textContent = `${memberName(work.actor_id)} · ${title}`;
+      row.querySelector("bdi").textContent = work.amount;
+      row.querySelector("time").textContent = dayLabel(work.work_date);
+      return row;
+    }));
   }
 
   function renderFeed(today) {
@@ -1380,7 +1470,7 @@
       const unlockers = members().filter(member => member.id !== memberId && canUnlock(member.id)).map(member => member.name);
       who.textContent = unlockers.length
         ? "اللي يقدر يفتحه: " + unlockers.join("، ")
-        : "مفيش حد تاني عنده صلاحية الفتح. كلّم سليمان على واتساب.";
+        : "مفيش حد تاني عنده صلاحية الفتح. كلّم سيمو على واتساب.";
     }
     renderRescue();
   }
@@ -1391,6 +1481,7 @@
     if (clock) clock.textContent = clockText();
     try { renderHome(); } catch (error) { console.error("home", error); }
     try { renderRewards(); } catch (error) { console.error("rewards", error); }
+    try { renderComposeFeed(); } catch (error) { console.error("compose feed", error); }
     try { celebrate(); } catch (error) { console.error("celebrate", error); }
     showBlocked();
     try { checkNudges(); } catch (error) { console.error("nudge", error); }
@@ -1511,7 +1602,7 @@
         const client = typeof cloud !== "undefined" && cloud ? cloud : window.supabase.createClient(window.SO7BA_SUPABASE.url, window.SO7BA_SUPABASE.key);
         const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
         message.textContent = error
-          ? "تعذّر إرسال رابط الاستعادة. كلّم سليمان على واتساب 01553097676."
+          ? "تعذّر إرسال رابط الاستعادة. كلّم سيمو على واتساب 01553097676."
           : "بعتنالك رابط استعادة على " + email + ". راجع بريدك (وكمان الـ Spam).";
       } finally {
         button.disabled = false;
