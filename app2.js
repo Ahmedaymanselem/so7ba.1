@@ -150,8 +150,16 @@
     return Math.max(0, Math.ceil(weeklyTarget(id) / WORK_DAYS));
   }
   function doneOn(id, isoDate) {
-    return (state.work || []).filter(work => work.actor_id === id && work.work_date === isoDate)
-      .reduce((sum, work) => sum + (Number(work.amount) || 0), 0);
+    // Mazen gate: outreach by Simo/Ahmed counts only after Mazen approval.
+    // Manual work and Mazen's own sends always count.
+    const me = (state.members || []).find(m => m.id === id);
+    const isMazen = !!me && (me.role === "social_sales" || String(me.name || "").includes("مازن"));
+    return (state.work || []).filter(work => {
+      if (work.actor_id !== id || work.work_date !== isoDate) return false;
+      if (work.kind === "manual" || isMazen) return true;
+      const client = work.client_id ? (state.clients || []).find(c => c.id === work.client_id) : null;
+      return !!client?.mazen_approved;
+    }).reduce((sum, work) => sum + (Number(work.amount) || 0), 0);
   }
   function doneBetween(id, first, last) {
     return (state.work || []).filter(work => work.actor_id === id && work.work_date >= first && work.work_date <= last)

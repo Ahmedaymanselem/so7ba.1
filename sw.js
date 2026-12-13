@@ -5,7 +5,7 @@ const BUILD = self.SO7BA_BUILD || "dev";
 const prefix = "so7ba-chat:" + self.registration.scope + ":";
 const cacheName = prefix + "v" + BUILD;
 const precache = [
-  "./index.html", "./styles.css", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js",
+  "./index.html", "./styles.css", "./themes.css", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
   "./supabase-config.js", "./vendor/supabase.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
   "./assets/arabic-regular.woff", "./assets/arabic-bold.woff",
