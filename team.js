@@ -145,8 +145,7 @@ function renderPerformance() {
     return card;
   }));
 
-  const shownDays = days.filter(day => dayOffset(week,day) <= today);
-  const series = shownDays.map(day => state.members.map(member => {
+  const series = days.map(day => state.members.map(member => {
     const date = dayOffset(week,day);
     return completed(member.id,date,date);
   }));
@@ -154,7 +153,7 @@ function renderPerformance() {
   const bars = element("div",{className:"daily-bars",role:"list","aria-label":"الإنجازات اليومية لكل شخص"});
   bars.append(...series.map((counts,index) => {
     const total = counts.reduce((sum,count) => sum+count,0);
-    const description = weekdays[shownDays[index]] + " · " + counts.map((count,i)=>state.members[i].name + " " + count).join("، ");
+    const description = weekdays[index] + " · " + counts.map((count,i)=>state.members[i].name + " " + count).join("، ");
     const column = element("div",{className:"daily-column",role:"listitem","aria-label":description,title:description});
     const track = element("div",{className:"bar-track","aria-hidden":"true"});
     for (const [i,count] of counts.entries()) {
@@ -163,7 +162,7 @@ function renderPerformance() {
       segment.style.height = (count * 100 / maxTotal) + "%";
       track.append(segment);
     }
-    column.append(element("bdi",{text:total}),track,element("span",{text:weekdays[shownDays[index]]}));
+    column.append(element("bdi",{text:total}),track,element("span",{text:weekdays[index]}));
     return column;
   }));
   byId("daily-chart").replaceChildren(bars);

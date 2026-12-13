@@ -11,9 +11,7 @@ const country = byId("country");
 const countryId = () => country.value || "EG";
 const clientName = byId("client-name");
 const platformNames = { whatsapp: "واتساب", telegram: "تيليجرام", instagram: "إنستجرام" };
-const platformIcons = { whatsapp: "whatsapp", telegram: "plane", instagram: "instagram",
-  snapchat: "snapchat", x: "x-mark", tiktok: "tiktok", facebook: "facebook",
-  email: "email", phone: "phone", other: "link" };
+const platformIcons = { whatsapp: "whatsapp", telegram: "plane", instagram: "instagram" };
 const pageSize = 20;
 const emptyState = () => ({ clients: [], review: [], templates: [], members: [], tasks: [], work: [] });
 let state = emptyState();
@@ -166,7 +164,6 @@ async function connectSession(session) {
     byId("top").hidden = false;
     document.body.classList.remove("locked");
     renderAll();
-    globalThis.so7baHome?.afterLogin?.();
     const channel = cloud.channel("so7ba-team");
     for (const table of ["so7ba_clients","so7ba_review","so7ba_templates","so7ba_tasks","so7ba_work"]) {
       for (const event of ["INSERT","UPDATE"]) channel.on("postgres_changes", { event, schema: "public", table }, refreshSoon);
@@ -367,7 +364,6 @@ async function readImport(event) {
     if (!["xlsx", "csv", "txt"].includes(ext)) throw new Error("اختر ملف XLSX أو CSV أو TXT.");
     if (file.size > 8 * 1024 * 1024) throw new Error("أقصى حجم للملف 8 ميغابايت.");
     const buffer = await file.arrayBuffer();
-    if (ext === "xlsx") await globalThis.so7baHome.ensureXlsx();
     const sheets = ext === "xlsx"
       ? workbookSheets(buffer)
       : [{ name: file.name, rows: importer.textRows(decodeText(buffer)) }];
@@ -377,10 +373,10 @@ async function readImport(event) {
   }
 }
 
-async function exportWorkbook() {
+function exportWorkbook() {
   if (!state.clients.length && !state.review.length) return;
   try {
-    const xlsx = await globalThis.so7baHome.ensureXlsx();
+    const xlsx = globalThis.XLSX;
     const data = [["اسم العميل", "رقم واتساب", "رقم تيليجرام", "تيليجرام", "إنستجرام", "الحالة"]];
     const international = number => number ? "+" + number : "";
     for (const item of state.clients) {
@@ -408,15 +404,13 @@ async function exportWorkbook() {
   }
 }
 
-const statusOf = client => globalThis.so7baHome?.statusOf?.(client) || client.status;
-
 function filteredClients() {
   const text = core.digits(byId("search-input").value.trim()).toLowerCase();
   const query = text.replace(/^@/, "");
   const phoneQuery = /^[+0-9\s().\-]+$/.test(text) ? text.replace(/\D/g, "").replace(/^00/, "") : "";
   const filter = byId("status-filter").value;
   return state.clients.filter(client => {
-    if (filter !== "all" && statusOf(client) !== filter) return false;
+    if (filter !== "all" && client.status !== filter) return false;
     if (!text || [client.name, client.telegram, client.instagram].some(field => field.toLowerCase().includes(query))) return true;
     return phoneQuery && [client.phone, client.telegramPhone].some(number => number.includes(phoneQuery) ||
       (phoneQuery.length > 1 && phoneQuery.startsWith("0") && number.endsWith(phoneQuery.slice(1))));
@@ -425,7 +419,7 @@ function filteredClients() {
 
 function renderStats() {
   const count = { new: 0, sent: 0, replied: 0, followup: 0 };
-  for (const client of state.clients) count[statusOf(client)] = (count[statusOf(client)] || 0) + 1;
+  for (const client of state.clients) count[client.status]++;
   const total = state.clients.length;
   const contacted = total - count.new;
   byId("total").textContent = total;
@@ -443,23 +437,16 @@ function changeStatus(id, status) {
 }
 
 function clientRow(client) {
-  const row = element("div", { className: "client-row" + (currentId === client.id ? " active" : ""), "data-id": client.id, role: "listitem" });
+  const row = element("tr", { className: currentId === client.id ? "active" : "", "data-id": client.id });
   const name = element("div", { className: "client-identity" });
   const phone = client.phone || client.telegramPhone;
   const handle = client.instagram || client.telegram;
   name.append(element("strong", { text: client.name || "بدون اسم", dir: "auto" }));
-  if (phone) name.append(element("bdi", { text: "+" + String(phone).replace(/^\++/, ""), dir: "ltr" }));
-  if (handle) name.append(element("bdi", { text: "@" + String(handle).replace(/^@+/, ""), dir: "ltr" }));
-  const claim = globalThis.so7baHome?.claimState?.(client.id);
-  if (claim?.text) {
-    const tag = element("span", { className: "claim-chip " + (claim.tone || ""), text: claim.text });
-    name.append(tag);
-  }
-  const followDays = globalThis.so7baHome?.followupDays?.(client.id) || 0;
-  if (followDays) name.append(element("span", { className: "claim-chip other", text: "متابعة " + followDays + " يوم" }));
+  if (phone) name.append(element("bdi", { text: "+" + phone, dir: "ltr" }));
+  if (handle) name.append(element("bdi", { text: "@" + handle, dir: "ltr" }));
   const status = element("select", { "aria-label": "حالة " + (client.name || phone || handle) });
   setStatusOptions(status);
-  status.value = statusOf(client);
+  status.value = client.status;
   status.addEventListener("change", async () => {
     status.disabled = true;
     if (await changeStatus(client.id, status.value)) {
@@ -477,26 +464,12 @@ function clientRow(client) {
     button.dataset.platform = channel;
     buttons.append(button);
   }
-  for (const extra of (globalThis.so7baHome?.channelsOf(client.id) || [])) {
-    const button = iconButton(platformIcons[extra.kind] || "link", "فتح " + extra.kind + " لـ " + (client.name || extra.value),
-      () => globalThis.so7baHome.openExtraChannel(client, extra), "icon-button channel-icon");
-    button.dataset.platform = extra.kind;
-    buttons.append(button);
+  const actions = iconButton("edit", "تعديل " + (client.name || phone || handle), () => editClient(client));
+  for (const [label, content] of [["العميل", name], ["الحالة", status], ["القنوات", buttons], ["", actions]]) {
+    const cell = element("td", { "data-label": label });
+    cell.append(content);
+    row.append(cell);
   }
-  const actions = element("div", { className: "cell-actions-inner" });
-  actions.append(
-    iconButton("plus", "قنوات " + (client.name || phone || handle), () => globalThis.so7baHome.openChannels(client)),
-    iconButton("edit", "تعديل " + (client.name || phone || handle), () => editClient(client))
-  );
-  const nameCell = element("div", { className: "cell cell-name" });
-  nameCell.append(name);
-  const statusCell = element("div", { className: "cell cell-status" });
-  statusCell.append(status);
-  const channelCell = element("div", { className: "cell cell-channels" });
-  channelCell.append(buttons);
-  const actionCell = element("div", { className: "cell cell-actions" });
-  actionCell.append(actions);
-  row.append(nameCell, statusCell, channelCell, actionCell);
   return row;
 }
 
@@ -618,7 +591,7 @@ function setTargetFromSelection(client) {
   target.value = preferredChannel === "instagram" ? "@" + routes.instagram
     : preferredChannel === "telegram" ? routes.telegram : "+" + routes.whatsapp;
   byId("selected-caption").textContent = "العميل المحدد: " + (client.name || target.value);
-  byId("selected-status").value = statusOf(client);
+  byId("selected-status").value = client.status;
 }
 
 function selectClient(client, channel = "") {
@@ -626,32 +599,10 @@ function selectClient(client, channel = "") {
   preferredChannel = channel;
   clientName.value = client.name;
   setTargetFromSelection(client);
-  paintClaim(client);
-  globalThis.so7baHome?.claimClient?.(client.id);
   renderAll();
   refreshMessage();
-  globalThis.so7baHome?.showView?.("compose", { scroll: false });
   byId("compose").scrollIntoView({ block: "nearest" });
   byId("compose-title").focus({ preventScroll: true });
-}
-
-function paintClaim(client) {
-  const chip = byId("claim-chip");
-  if (!chip) return;
-  const state = client && globalThis.so7baHome?.claimState?.(client.id);
-  if (!state?.text) { chip.hidden = true; chip.textContent = ""; return; }
-  chip.hidden = false;
-  chip.className = "claim-chip " + (state.tone || "");
-  if (state.tone === "other") {
-    chip.textContent = state.text + " · خد العميل";
-    chip.title = "اضغط لتحويل العميل عليك";
-    chip.onclick = async () => {
-      if (await globalThis.so7baHome.takeClaim(client.id)) paintClaim(client);
-    };
-  } else {
-    chip.textContent = state.text;
-    chip.onclick = null;
-  }
 }
 
 function resetSelection() {
@@ -659,7 +610,6 @@ function resetSelection() {
   preferredChannel = "";
   target.value = "";
   clientName.value = "";
-  paintClaim(null);
   renderAll();
   refreshMessage();
   target.focus();
@@ -669,7 +619,7 @@ function nextClient() {
   const visible = filteredClients();
   const filter = byId("status-filter").value;
   const queue = filter === "all"
-    ? visible.filter(client => statusOf(client) === "new" || statusOf(client) === "followup") : visible;
+    ? visible.filter(client => client.status === "new" || client.status === "followup") : visible;
   const position = queue.findIndex(client => client.id === currentId);
   const next = queue[(position + 1) % queue.length];
   if (!next || (next.id === currentId && queue.length === 1)) {
@@ -802,13 +752,11 @@ async function confirmSent() {
   const button = byId("sent-yes");
   button.disabled = true;
   try {
-    const sent = { ...pendingSend };
-    const result = await perform("confirm_sent", { ...sent, owner_id: byId("sent-owner").value });
+    const result = await perform("confirm_sent", { ...pendingSend, owner_id: byId("sent-owner").value });
     if (!result) return;
     byId("sent-dialog").close();
     pendingSend = null;
     notify(result.credited ? "اتسجل الإرسال باسمك." : "الإرسال للعميل ده محسوب بالفعل.");
-    if (result.credited && sent.id) globalThis.so7baHome?.askProof?.(sent.id, sent.channel);
   } finally { button.disabled = false; }
 }
 
@@ -966,7 +914,6 @@ function renderAll() {
   renderReview();
   refreshTarget();
   globalThis.so7baRenderTeam?.();
-  globalThis.so7baHome?.render();
 }
 
 function init() {

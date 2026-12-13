@@ -2,43 +2,23 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#191410">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SO7BA">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="مساحة عمل فريق خدمة العملاء في SO7BA: قائمة مشتركة، هدف يومي، ومتابعة أسبوعية.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F3B22">
+  <meta name="description" content="مساحة عمل فريق خدمة العملاء في SO7BA لفتح محادثات واتساب وتيليجرام وإنستجرام من قائمة العملاء.">
   <title>عملاء SO7BA | مساحة التواصل</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./styles.css">
+  <script src="./vendor/xlsx.full.min.js" defer></script>
   <script src="./vendor/supabase.js" defer></script>
   <script src="./supabase-config.js" defer></script>
   <script src="./core.js" defer></script>
-  <script src="./sound.js" defer></script>
-  <script src="./motion.js" defer></script>
   <script src="./import.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./team.js" defer></script>
-  <script src="./app2.js" defer></script>
 </head>
 <body class="locked">
-  <div class="vault" id="vault" aria-hidden="true">
-    <div class="vault-inner">
-      <div class="vault-greet" id="vault-greet">أهلًا بيك</div>
-      <div class="vault-dial">
-        <div class="vault-ring a"></div>
-        <div class="vault-ring b"></div>
-        <div class="vault-key"><svg viewBox="0 0 24 24"><path d="M12 3.5c3.6 0 6.5 2.9 6.5 6.5v10.5H5.5V10c0-3.6 2.9-6.5 6.5-6.5z"/><circle cx="12" cy="13.4" r="2.1"/><path d="M12 15.5v3"/></svg></div>
-      </div>
-      <div class="vault-lab">بيفتح الخزنة</div>
-      <div class="vault-bar"><i></i></div>
-      <button class="vault-skip" type="button">تخطي</button>
-    </div>
-  </div>
   <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
     <symbol id="chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3-.5l-4 1 1-4a8 8 0 1 1 14-4.5Z"/><path d="M8.5 11.5h.01m3.5 0h.01m3.5 0h.01" stroke-width="2.5"/></symbol>
     <symbol id="file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H5V3h2Zm7 0v6h5M8 13h8m-8 4h6"/></symbol>
@@ -57,206 +37,86 @@
     <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4 3.5 8 7 10 3.5-2 7-6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3H9Z"/><circle cx="12" cy="11.5" r="3"/></symbol>
-    <symbol id="instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01" stroke-width="2.5"/></symbol>
+      <symbol id="instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01" stroke-width="2.5"/></symbol>
     <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m5 9v-2a4 4 0 0 0-3-4"/></symbol>
     <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
-    <symbol id="nav-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4v-9Z"/></symbol>
-    <symbol id="target-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></symbol>
-    <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
-    <symbol id="unlock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 7.5-2"/></symbol>
-    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18L12 4Z"/><path d="M12 10v4m0 3h.01"/></symbol>
-    <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V9m5 11V4m5 16v-7m5 7V7"/></symbol>
-    <symbol id="snapchat" viewBox="0 0 24 24"><path d="M12 3.6c2.3 0 4 1.8 4 4.1v2.1c.9.2 1.7.1 2.3-.2-.3 1.5-1.6 2.3-1.6 2.3.6 1.7 2 3 3.6 3.3-.5 1-1.8 1.3-3 1.4-.3.9-.7 1.6-1.3 1.6-.9 0-1.6-.6-2.6-.6-1 0-1.4.6-2.4.6-.6 0-1-.7-1.3-1.6-1.2-.1-2.5-.4-3-1.4 1.6-.3 3-1.6 3.6-3.3 0 0-1.3-.8-1.6-2.3.6.3 1.4.4 2.3.2V7.7c0-2.3 1.7-4.1 4-4.1Z"/></symbol>
-    <symbol id="x-mark" viewBox="0 0 24 24"><path d="m4.5 4.5 15 15m0-15-15 15"/></symbol>
-    <symbol id="tiktok" viewBox="0 0 24 24"><path d="M14 4v9.2a3.6 3.6 0 1 1-3.2-3.6"/><path d="M14 4c.4 2.2 1.9 3.7 4.2 3.9"/></symbol>
-    <symbol id="facebook" viewBox="0 0 24 24"><path d="M14.5 4.5h-1.6a3 3 0 0 0-3 3V20m-2.4-8h6.4"/></symbol>
-    <symbol id="email" viewBox="0 0 24 24"><rect x="3.2" y="5.6" width="17.6" height="12.8" rx="2.6"/><path d="m4.5 7.5 7.5 5.4 7.5-5.4"/></symbol>
-    <symbol id="phone" viewBox="0 0 24 24"><path d="M7.4 3.8 9.9 9l-2 1.9a12 12 0 0 0 5.2 5.2l1.9-2 5.2 2.5v3a1.6 1.6 0 0 1-1.8 1.6C10.3 20.3 3.7 13.7 2.8 5.6A1.6 1.6 0 0 1 4.4 3.8h3Z"/></symbol>
-    <symbol id="link" viewBox="0 0 24 24"><path d="M10 13.8a3.6 3.6 0 0 0 5.1 0l2.7-2.7a3.6 3.6 0 1 0-5.1-5.1l-1 1"/><path d="M14 10.2a3.6 3.6 0 0 0-5.1 0L6.2 12.9a3.6 3.6 0 1 0 5.1 5.1l1-1"/></symbol>
-    <symbol id="sound-on" viewBox="0 0 24 24"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4v-5Z"/><path d="M15 9a4 4 0 0 1 0 6m2.5-8.5a7 7 0 0 1 0 11"/></symbol>
-    <symbol id="sound-off" viewBox="0 0 24 24"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4v-5Z"/><path d="m16 10 4 4m0-4-4 4"/></symbol>
-    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4m8-4v4M3.5 10h17"/></symbol>
   </svg>
 
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a href="#home" class="brand" aria-label="SO7BA، الرئيسية">
-        <img id="brand-logo" class="brand-logo" alt="" hidden>
-        <span class="brand-mark" aria-hidden="true">S7</span>
-        <span class="brand-text" dir="ltr"><strong>SO<span>7</span>BA</strong><small>Software &amp; Web Solutions</small></span>
-      </a>
-      <nav class="topnav" aria-label="الأقسام">
-        <a href="#home" data-nav="home"><svg><use href="#nav-home"/></svg>الرئيسية</a>
-        <a href="#clients" data-nav="clients"><svg><use href="#users"/></svg>العملاء</a>
-        <a href="#compose" data-nav="compose"><svg><use href="#chat"/></svg>إرسال</a>
-        <a href="#week-tasks" data-nav="tasks">المهام</a>
-        <a href="#performance" data-nav="performance">الأداء</a>
-      </nav>
-      <div class="topbar-actions">
-        <span class="live-chip"><i></i>مباشر</span>
-        <button type="button" class="button quiet" id="templates-open"><svg><use href="#file"/></svg><span class="label-full">القوالب</span></button>
-        <button type="button" id="install" class="button quiet"><svg><use href="#download"/></svg><span class="label-full">تثبيت</span></button>
-        <span class="account" id="account-chip"><b id="account-name"></b></span>
-        <button id="logout" type="button" class="button quiet">خروج</button>
-        <button type="button" id="sound-toggle" class="icon-button" aria-label="الصوت" title="الصوت" aria-pressed="true"><svg><use href="#sound-on"/></svg></button>
-        <button type="button" id="settings-open" class="icon-button" aria-label="الإعدادات" title="الإعدادات"><svg><use href="#settings"/></svg></button>
-      </div>
+  <header class="site-header">
+  <div class="header-inner">
+    <a href="#top" class="brand" aria-label="SO7BA، الصفحة الرئيسية">
+      <img id="brand-logo" class="brand-logo" alt="" hidden>
+      <span class="brand-text" dir="ltr"><strong>SO<span>7</span>BA</strong><small>Software &amp; Web Solutions</small></span>
+    </a>
+    <nav aria-label="الأقسام">
+      <a href="#clients"><svg><use href="#users"/></svg>قائمة العملاء</a>
+      <a href="#compose"><svg><use href="#chat"/></svg>إرسال سريع</a>
+      <a href="#week-tasks">مهام الأسبوع</a>
+      <a href="#performance">الأداء</a>
+      <button type="button" class="button quiet" id="templates-open"><svg><use href="#file"/></svg>القوالب</button>
+    </nav>
+    <div class="header-actions">
+      <span id="account-name"></span><button id="logout" type="button" class="button quiet">خروج</button>
+      <button type="button" id="install" class="button quiet"><svg><use href="#download"/></svg><span>تثبيت التطبيق</span></button>
+      <button type="button" id="settings-open" class="icon-button" aria-label="الإعدادات" title="الإعدادات"><svg><use href="#settings"/></svg></button>
     </div>
-  </header>
+  </div>
+</header>
 
-  <section id="auth" class="auth-shell" aria-labelledby="auth-title">
-    <div class="auth-card">
-      <aside class="auth-aside">
-        <span class="brand-mark" aria-hidden="true">S7</span>
-        <h2>مساحة شغل الفريق<br><em>في مكان واحد</em>.</h2>
-        <p>العملاء، الأهداف اليومية، والقفل اللي بيحمي الشغل - كله على نفس الشاشة، ومحدش بيتوه.</p>
-        <ul>
-          <li>كل واحد شايف هدفه وهدف التاني في نفس اللحظة</li>
-          <li>عميل واحد لشخص واحد - مفيش رسالة مكررة</li>
-          <li>اليوم بيقفل 3 الفجر، والقفل بيتفتح من الفريق</li>
-        </ul>
-      </aside>
-      <div class="auth-main">
-        <span class="section-icon"><svg><use href="#shield"/></svg></span>
-        <h1 id="auth-title">تسجيل دخول الفريق</h1>
-        <p class="auth-sub">ادخل بحسابك للعمل على القائمة المشتركة.</p>
-        <form id="login-form" hidden>
-          <label class="field">البريد الإلكتروني<input id="login-email" type="email" dir="ltr" autocomplete="username" required></label>
-          <label class="field">كلمة المرور<input id="login-password" type="password" dir="ltr" autocomplete="current-password" required></label>
-          <button class="button primary block" type="submit">تسجيل الدخول</button>
-          <button class="link-button" type="button" id="forgot-password">نسيت كلمة المرور؟</button>
-        </form>
-        <p id="auth-message" class="error" role="status"></p>
-        <p class="auth-help">محتاج حساب؟ كلّم سليمان على واتساب <a href="https://wa.me/201553097676" dir="ltr">+20 155 309 7676</a></p>
-      </div>
+<section id="auth" class="auth-shell" aria-labelledby="auth-title">
+  <div class="card">
+    <div class="section-heading"><span class="section-icon"><svg><use href="#shield"/></svg></span><div><h1 id="auth-title">تسجيل دخول الفريق</h1><p>ادخل بحسابك للعمل على القائمة المشتركة.</p></div></div>
+    <form id="login-form" hidden>
+      <label class="field">البريد الإلكتروني<input id="login-email" type="email" dir="ltr" autocomplete="username" required></label>
+      <label class="field">كلمة المرور<input id="login-password" type="password" dir="ltr" autocomplete="current-password" required></label>
+      <button class="button primary" type="submit">تسجيل الدخول</button>
+    </form>
+    <p id="auth-message" class="error" role="status"></p>
+  </div>
+</section>
+<main id="top" class="shell" hidden>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-content">
+      <p class="eyebrow"><svg><use href="#chat"/></svg>مساحة عمل خدمة العملاء</p>
+      <h1 id="hero-title">قائمة العملاء</h1>
+      <p>استورد قائمتك وتابع المحادثات على واتساب وتيليجرام وإنستجرام.</p>
+    </div>
+    <div class="circuit" aria-hidden="true"><span class="trace trace-a"></span><span class="trace trace-b"></span><span class="trace trace-c"></span><span class="trace trace-d"></span><span class="trace trace-e"></span><span class="loop loop-a"></span><span class="loop loop-b"></span></div>
+  </section>
+
+  <section class="progress-strip" aria-label="تقدم التواصل">
+    <div class="progress-overview">
+      <div><strong>تقدم التواصل</strong><bdi id="progress-count" dir="ltr">0%</bdi></div>
+      <progress id="progress-bar" max="1" value="0" aria-label="نسبة العملاء الذين بدأ التواصل معهم"></progress>
+    </div>
+    <div class="metrics" aria-label="فلترة القائمة حسب الحالة">
+      <button type="button" data-filter="all" aria-pressed="false"><span>الإجمالي</span><bdi id="total">0</bdi></button>
+      <button type="button" data-filter="new" aria-pressed="false"><span>لسه</span><bdi id="remaining">0</bdi></button>
+      <button type="button" data-filter="sent" aria-pressed="false"><span>اتبعتله</span><bdi id="sent-count">0</bdi></button>
+      <button type="button" data-filter="replied" aria-pressed="false"><span>رد</span><bdi id="replied-count">0</bdi></button>
+      <button type="button" data-filter="followup" aria-pressed="false"><span>متابعة</span><bdi id="followup-count">0</bdi></button>
     </div>
   </section>
 
-  <section id="lock" class="lock-shell" aria-labelledby="lock-title" hidden>
-    <div class="lock-card">
-      <span class="lock-icon"><svg><use href="#lock-icon"/></svg></span>
-      <h1 id="lock-title">الشغل مقفول مؤقتًا</h1>
-      <p id="lock-detail"></p>
-      <dl class="lock-facts">
-        <div><dt>اليوم</dt><dd id="lock-day">—</dd></div>
-        <div><dt>المنفذ</dt><dd id="lock-done">—</dd></div>
-        <div><dt>المطلوب</dt><dd id="lock-target">—</dd></div>
-      </dl>
-      <p class="lock-who" id="lock-who"></p>
-      <div class="lock-actions">
-        <a class="button outline" id="lock-whatsapp" href="https://wa.me/201553097676" target="_blank" rel="noopener noreferrer">اطلب الفتح على واتساب</a>
-        <button class="button quiet" type="button" id="lock-refresh">حدّث الحالة</button>
+  <div class="workspace team-workspace">
+    <section id="clients" class="card" aria-labelledby="clients-title">
+      <div class="section-heading list-heading">
+        <span class="section-icon"><svg><use href="#users"/></svg></span>
+        <div><h2 id="clients-title">عملاء الفريق</h2><p>افتح محادثة لعميل واحد وراجع الرسالة قبل الإرسال.</p></div>
+        <button type="button" id="export-button" class="button outline push-end"><svg><use href="#download"/></svg>تصدير Excel</button>
       </div>
-      <p class="muted small">لو شايف إن الرقم غلط، قول لسليمان يفتحلك من شاشة الفريق.</p>
-      <section class="rescue" aria-labelledby="rescue-title">
-        <h2 id="rescue-title">ابدأ من هنا واخرج نفسك</h2>
-        <p class="muted small">أسهل 20 عميل تبعتلهم دلوقتي من غير ما تدخل المساحة. كل واحد بيفتح واتساب على طول.</p>
-        <div id="rescue-list" class="rescue-list"></div>
-      </section>
-    </div>
-  </section>
 
-  <section id="suspended" class="lock-shell" aria-labelledby="suspended-title" hidden>
-    <div class="lock-card">
-      <span class="lock-icon"><svg><use href="#lock-icon"/></svg></span>
-      <h1 id="suspended-title">حسابك موقوف عن الدخول</h1>
-      <p>الدخول للمساحة مقفول لحسابك دلوقتي. لو ده مش مقصود، كلّم حد من الفريق يفتحهولك من إعدادات الفريق.</p>
-      <div class="lock-actions">
-        <a class="button outline" href="https://wa.me/201553097676" target="_blank" rel="noopener noreferrer">كلّم الفريق على واتساب</a>
-        <button class="button quiet" type="button" id="suspended-refresh">حدّث الحالة</button>
-      </div>
-    </div>
-  </section>
-
-  <main id="top" class="shell" hidden>
-    <section id="home" class="view" aria-labelledby="home-title">
-      <div class="home-head">
-        <div>
-          <p class="card-kicker" id="home-date">—</p>
-          <h1 id="home-title">مساحة الفريق</h1>
+      <div class="import-box">
+        <div class="import-label">
+          <span class="section-icon"><svg><use href="#upload"/></svg></span>
+          <div><strong>استيراد قائمة عملاء</strong><p dir="ltr">XLSX · CSV · TXT</p></div>
         </div>
-        <div class="day-clock">
-          <span>اليوم يقفل 3 الفجر</span>
-          <strong id="day-clock-left" dir="ltr">--:--</strong>
-        </div>
-      </div>
-
-      <div class="home-grid">
-        <article class="card quota-card" id="my-quota">
-          <header class="card-head">
-            <div><p class="card-kicker">هدفك النهارده</p><h2 id="my-quota-name">—</h2></div>
-            <span class="chip" id="my-quota-state">—</span>
-          </header>
-          <div class="ring-row">
-            <div class="ring" id="my-ring" aria-hidden="true"></div>
-            <div class="ring-side">
-              <p class="big-count"><b id="my-done">0</b><span id="my-target">/ 200</span></p>
-              <p class="muted" id="my-left">—</p>
-              <div class="bar" role="progressbar" aria-label="تقدم الأسبوع"><span id="my-week-fill"></span></div>
-              <p class="muted small" id="my-week-text">—</p>
-              <p class="muted small" id="my-targets-line">—</p>
-            </div>
-          </div>
-          <div class="quick-actions">
-            <button id="quick-next" class="button primary" type="button"><svg><use href="#users"/></svg>العميل التالي</button>
-            <button id="quick-log" class="button outline" type="button"><svg><use href="#check"/></svg>سجّل إنجاز</button>
-            <button id="open-rewards-quick" class="button quiet" type="button"><svg><use href="#shield"/></svg>شاراتي</button>
-            <button id="open-targets" class="button quiet" type="button"><svg><use href="#target-icon"/></svg>أهداف الأسبوع</button>
-          </div>
-        </article>
-
-        <article class="card team-board">
-          <header class="card-head">
-            <div><p class="card-kicker">الفريق النهارده</p><h2>الأهداف المشتركة</h2></div>
-            <span class="muted small" id="team-total">—</span>
-          </header>
-          <div id="team-rows" class="team-rows"></div>
-        </article>
-        <article class="card risk-card" id="risk-card" hidden>
-          <header class="card-head"><div><p class="card-kicker">قبل ما يقفل اليوم</p><h2>محتاجين شغل</h2></div></header>
-          <div id="risk-list" class="risk-list"></div>
-        </article>
-
-        <article class="card pipeline-card">
-          <header class="card-head">
-            <div><p class="card-kicker">حالة العملاء</p><h2>مسار التواصل</h2></div>
-            <span class="muted small" id="progress-count">0%</span>
-          </header>
-          <div class="pipeline-bar" id="pipeline-bar" aria-hidden="true"></div>
-          <div class="pipeline-legend" id="pipeline-legend"></div>
-          <progress id="progress-bar" class="visually-hidden" max="1" value="0"></progress>
-        </article>
-
-        <article class="card feed-card">
-          <header class="card-head"><div><p class="card-kicker">آخر الحركة</p><h2>إنجازات الفريق</h2></div></header>
-          <div id="home-feed" class="home-feed"></div>
-        </article>
-
-        <article class="card reward-card">
-          <header class="card-head">
-            <div><p class="card-kicker">مكسبك من الشغل</p><h2>السلسلة والشارات</h2></div>
-            <button id="open-rewards" class="button outline" type="button">شوف كل الشارات</button>
-          </header>
-          <div class="reward-strip" id="reward-strip"></div>
-        </article>
-      </div>
-    </section>
-
-    <section id="clients" class="view card" aria-labelledby="clients-title">
-      <header class="card-head view-head">
-        <div>
-          <p class="card-kicker">قائمة مشتركة لكل الفريق</p>
-          <h2 id="clients-title">العملاء</h2>
-          <p class="muted small" id="clients-sub">افتح محادثة لعميل واحد وراجع الرسالة قبل الإرسال.</p>
-        </div>
-        <div class="view-actions">
-          <button type="button" id="add-client" class="button primary"><svg><use href="#plus"/></svg>عميل جديد</button>
-          <button type="button" id="upload-button" class="button outline"><svg><use href="#upload"/></svg>استيراد ملف</button>
-          <button type="button" id="paste-button" class="button quiet">لصق قائمة</button>
-          <button type="button" id="export-button" class="button quiet"><svg><use href="#download"/></svg>تصدير</button>
+        <div class="import-actions">
+          <button type="button" class="button primary" id="upload-button">رفع ملف</button>
+          <button type="button" class="button outline" id="paste-button">لصق قائمة</button>
           <input type="file" id="import-file" accept=".xlsx,.csv,.txt" hidden>
         </div>
-      </header>
+      </div>
       <p class="import-report" id="import-report" aria-live="polite" hidden></p>
 
       <div class="list-controls">
@@ -267,17 +127,14 @@
         <button type="button" id="next-client" class="button quiet"><svg><use href="#list"/></svg>العميل التالي</button>
       </div>
 
-      <div class="filter-chips" role="group" aria-label="فلترة سريعة">
-        <button type="button" data-filter="all" aria-pressed="false"><span>الإجمالي</span><bdi id="total">0</bdi></button>
-        <button type="button" data-filter="new" aria-pressed="false"><span>لسه</span><bdi id="remaining">0</bdi></button>
-        <button type="button" data-filter="sent" aria-pressed="false"><span>اتبعتله</span><bdi id="sent-count">0</bdi></button>
-        <button type="button" data-filter="replied" aria-pressed="false"><span>رد</span><bdi id="replied-count">0</bdi></button>
-        <button type="button" data-filter="followup" aria-pressed="false"><span>متابعة</span><bdi id="followup-count">0</bdi></button>
+      <div id="client-empty" class="history-empty">
+        <span class="section-icon"><svg><use href="#users"/></svg></span><p id="empty-text"></p>
       </div>
-
       <div id="table-wrapper" hidden>
-        <div class="list-head" aria-hidden="true"><span>العميل</span><span>الحالة</span><span>القنوات</span><span></span></div>
-        <div id="client-list" class="client-list" role="list"></div>
+        <table class="clients-table">
+          <thead><tr><th scope="col">العميل</th><th scope="col">الحالة</th><th scope="col">القنوات</th><th scope="col"><span class="visually-hidden">تعديل</span></th></tr></thead>
+          <tbody id="client-list"></tbody>
+        </table>
         <div class="pagination">
           <button id="page-prev" type="button" class="button quiet">السابق</button>
           <span id="page-label" aria-live="polite"></span>
@@ -285,290 +142,173 @@
         </div>
       </div>
 
-      <div id="client-empty" class="empty" hidden>
-        <span class="empty-icon"><svg><use href="#users"/></svg></span>
-        <h3>القائمة فاضية</h3>
-        <p id="empty-text">ارفع ملف العملاء أو الصق القائمة عشان تبدأ.</p>
-        <button type="button" class="button primary" id="empty-import">استيراد قائمة</button>
-      </div>
-
       <section id="review" class="review" hidden>
         <div class="review-heading"><h3>صفوف تحتاج مراجعة</h3><bdi id="review-count">0</bdi></div>
-        <p class="muted small">صحّح الحساب أو الرقم، أو استبعد الصف من القائمة.</p>
+        <p>صحّح الحساب أو الرقم، أو استبعد الصف من القائمة.</p>
         <div id="review-items"></div>
         <button type="button" id="review-more" class="button quiet" hidden>عرض المزيد</button>
       </section>
     </section>
 
-    <section id="compose" class="view card" aria-labelledby="compose-title">
-      <header class="card-head view-head">
-        <div>
-          <p class="card-kicker">رسالة واحدة لكل عميل</p>
-          <h2 id="compose-title" tabindex="-1">إرسال سريع</h2>
-          <p class="muted small" id="selected-caption">افتح محادثة برقم أو يوزر أو رابط.</p>
-          <span id="claim-chip" class="claim-chip" hidden></span>
-        </div>
-        <div class="selection-tools" id="selection-tools" hidden>
-          <button id="reset-selection" type="button" class="button outline">جهة جديدة</button>
-          <label class="inline-field">حالة العميل<select id="selected-status" aria-label="حالة العميل المحدد"></select></label>
-        </div>
-      </header>
-
-      <div class="compose-grid">
-        <div class="compose-form">
-          <label class="field">رقم أو يوزر أو رابط
-            <input id="target" dir="ltr" inputmode="text" autocomplete="off" autocapitalize="off" maxlength="350" placeholder="+20… / @username / https://…" aria-describedby="target-error">
-          </label>
-          <div class="country-row">
-            <label class="field">كود الدولة<select id="country"></select></label>
-            <span id="target-preview" dir="ltr" class="target-preview"></span>
-          </div>
-          <p id="target-error" class="error" aria-live="polite"></p>
-
-          <label class="field template-picker">قالب الرسالة<select id="template-select"></select></label>
-          <div class="variables">
-            <label class="field">اسم العميل<input id="client-name" maxlength="120" autocomplete="off"></label>
-            <label class="field">اسم الموظف<input id="employee-name" maxlength="100" autocomplete="off"></label>
-            <label class="field">الخدمة<input id="service-name" maxlength="150" autocomplete="off"></label>
-          </div>
-          <label for="message" class="message-heading">مسودة الرسالة</label>
-          <textarea id="message" rows="5" dir="auto" maxlength="2500" placeholder="اكتب رسالة أو اختر قالبًا جاهزًا…" aria-describedby="message-error"></textarea>
-          <div class="token-list">
-            <button type="button" data-token="اسم_العميل">+ اسم العميل</button>
-            <button type="button" data-token="اسم_الموظف">+ اسم الموظف</button>
-            <button type="button" data-token="الخدمة">+ الخدمة</button>
-          </div>
-          <p id="message-error" class="error" aria-live="polite"></p>
-        </div>
-
-        <aside class="compose-side">
-          <div id="compose-help" class="compose-help">
-            <p class="card-kicker">إزاي تشتغل</p>
-            <ol>
-              <li>اختار عميل من القائمة أو اكتب الرقم فوق.</li>
-              <li>اختار قالب واملأ الاسم والخدمة.</li>
-              <li>افتح واتساب، ابعت الرسالة، وارجع أكد الإرسال.</li>
-            </ol>
-          </div>
-          <div id="resolved" class="resolved" hidden><span>معاينة الرسالة</span><p id="resolved-body" dir="auto"></p></div>
-          <div class="channel-buttons" id="channel-buttons">
-            <button type="button" data-channel="whatsapp" class="button whatsapp"><svg><use href="#whatsapp"/></svg>فتح واتساب</button>
-            <button type="button" data-channel="telegram" class="button telegram"><svg><use href="#plane"/></svg>فتح تيليجرام</button>
-            <button type="button" data-channel="instagram" class="button instagram"><svg><use href="#instagram"/></svg>فتح إنستجرام</button>
-          </div>
-          <div class="compose-footer">
-            <button type="button" id="copy-button" class="button quiet"><svg><use href="#copy"/></svg>نسخ الرسالة</button>
-            <span class="muted small">الإرسال يدوي من داخل واتساب.</span>
-          </div>
-        </aside>
+    <section id="compose" class="card compose-panel" aria-labelledby="compose-title">
+      <div class="section-heading">
+        <span class="section-icon"><svg><use href="#chat"/></svg></span>
+        <div><h2 id="compose-title" tabindex="-1">إرسال سريع</h2><p id="selected-caption">افتح محادثة برقم أو يوزر أو رابط.</p></div>
       </div>
-    </section>
 
-    <section id="week-tasks" class="view card" aria-labelledby="week-title">
-      <header class="card-head view-head">
-        <div><p class="card-kicker">الأسبوع الحالي</p><h2 id="week-title">مهام الأسبوع</h2><p class="muted small" id="week-range"></p></div>
-        <div class="view-actions">
-          <button id="copy-week" class="button outline" type="button"><svg><use href="#copy"/></svg>انسخ مهام الأسبوع اللي فات</button>
-          <button id="add-task" class="button primary" type="button"><svg><use href="#plus"/></svg>إضافة مهمة</button>
-        </div>
-      </header>
-      <div id="task-list" class="task-list"></div>
-      <h3 class="activity-title">الإنجازات المسجلة هذا الأسبوع</h3>
-      <div id="work-list" class="work-list"></div>
-      <button id="work-more" class="button quiet" type="button" hidden>عرض المزيد</button>
-    </section>
-
-    <section id="performance" class="view card" aria-labelledby="performance-title">
-      <header class="card-head view-head">
-        <div><p class="card-kicker">توقيت القاهرة</p><h2 id="performance-title">لوحة الأداء</h2><p class="muted small">المقارنة مع نفس عدد الأيام من الأسبوع السابق.</p></div>
-      </header>
-      <div id="performance-list" class="performance-list"></div>
-      <h3 class="activity-title">الإنجاز اليومي</h3>
-      <div id="daily-chart"></div>
-      <div id="chart-legend" class="chart-legend"></div>
-    </section>
-
-    <footer>
-      <span dir="ltr">SO7BA · Software &amp; Web Solutions</span>
-      <span><svg><use href="#shield"/></svg>العملاء والمهام والإنجازات مشتركة بين حسابات الفريق.</span>
-    </footer>
-  </main>
-
-  <nav class="tabbar" aria-label="تنقل سريع">
-    <a href="#home" data-nav="home"><svg><use href="#nav-home"/></svg><span>الرئيسية</span></a>
-    <a href="#clients" data-nav="clients"><svg><use href="#users"/></svg><span>العملاء</span></a>
-    <a href="#compose" data-nav="compose"><svg><use href="#chat"/></svg><span>إرسال</span></a>
-    <a href="#week-tasks" data-nav="tasks"><svg><use href="#list"/></svg><span>المهام</span></a>
-    <a href="#performance" data-nav="performance"><svg><use href="#chart"/></svg><span>الأداء</span></a>
-  </nav>
-
-  <dialog id="paste-dialog" aria-labelledby="paste-title">
-    <form id="paste-form">
-      <div class="dialog-heading"><h2 id="paste-title">لصق قائمة عملاء</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-      <label class="field">الصق الصفوف من Excel أو اكتب كل عميل في سطر<textarea id="paste-text" rows="8" required dir="auto" placeholder="اسم العميل، رقم العميل، رابط الحساب"></textarea></label>
-      <p class="muted small">استخدم رابط الحساب أو اسم العمود لتحديد منصة اليوزر.</p>
-      <div class="dialog-actions"><button type="submit" class="button primary">استيراد القائمة</button><button type="button" class="button outline" data-close>إلغاء</button></div>
-    </form>
-  </dialog>
-  <dialog id="client-dialog" aria-labelledby="client-dialog-title">
-    <form id="client-form">
-      <div class="dialog-heading"><h2 id="client-dialog-title">تعديل العميل</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-      <p id="client-original" class="original-row" hidden></p>
-      <label class="field">اسم العميل<input id="edit-name" maxlength="120"></label>
-      <div class="editor-grid">
-        <label class="field">رقم الجوال / واتساب<input id="edit-phone" dir="ltr" inputmode="tel" maxlength="80"></label>
-        <label class="field">يوزر أو رابط تيليجرام<input id="edit-telegram" dir="ltr" maxlength="300"></label>
-        <label class="field">رقم تيليجرام (لو مختلف)<input id="edit-telegramPhone" dir="ltr" inputmode="tel" maxlength="80"></label>
-        <label class="field">يوزر أو رابط إنستجرام<input id="edit-instagram" dir="ltr" maxlength="300"></label>
+      <div id="selection-tools" class="selection-tools" hidden>
+        <button id="reset-selection" type="button" class="button outline">جهة جديدة</button>
+        <label>حالة العميل<select id="selected-status" aria-label="حالة العميل المحدد"></select></label>
       </div>
-      <label class="field">الحالة<select id="edit-status"></select></label>
-      <p id="edit-error" class="error" aria-live="polite"></p>
-      <div class="dialog-actions"><button type="submit" class="button primary">حفظ العميل</button><button type="button" class="button outline" data-close>إلغاء</button><button id="client-remove" type="button" class="button quiet danger push-end">حذف العميل</button></div>
-    </form>
-  </dialog>
-  <dialog id="template-dialog" aria-labelledby="template-dialog-title">
-    <div class="dialog-heading"><h2 id="template-dialog-title">قوالب الرسائل</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <div id="template-list" class="template-list"></div>
-    <button type="button" id="template-add" class="button outline"><svg><use href="#plus"/></svg>إضافة قالب</button>
-    <form id="template-form" hidden>
-      <label class="field">اسم القالب<input id="template-name" maxlength="80" required></label>
-      <label class="field">النص<textarea id="template-body" rows="4" maxlength="2500" required dir="auto"></textarea></label>
+      <label class="field">رقم أو يوزر أو رابط
+        <input id="target" dir="ltr" inputmode="text" autocomplete="off" autocapitalize="off" maxlength="350" placeholder="+20… / @username / https://…" aria-describedby="target-error">
+      </label>
+      <div class="country-row">
+        <label class="field">كود الدولة<select id="country"></select></label>
+        <span id="target-preview" dir="ltr"></span>
+      </div>
+      <p id="target-error" class="error" aria-live="polite"></p>
+
+      <label class="field template-picker">قالب الرسالة<select id="template-select"></select></label>
+      <div class="variables team-variables">
+        <label class="field">اسم العميل<input id="client-name" maxlength="120" autocomplete="off"></label>
+        <label class="field">اسم الموظف<input id="employee-name" maxlength="100" autocomplete="off"></label>
+        <label class="field">الخدمة<input id="service-name" maxlength="150" autocomplete="off"></label>
+      </div>
+      <label for="message" class="message-heading">مسودة الرسالة</label>
+      <textarea id="message" rows="4" dir="auto" maxlength="2500" placeholder="اكتب رسالة أو اختر قالبًا جاهزًا…" aria-describedby="message-error"></textarea>
       <div class="token-list">
         <button type="button" data-token="اسم_العميل">+ اسم العميل</button>
         <button type="button" data-token="اسم_الموظف">+ اسم الموظف</button>
         <button type="button" data-token="الخدمة">+ الخدمة</button>
       </div>
-      <div class="dialog-actions"><button type="submit" class="button primary">حفظ القالب</button><button type="button" class="button outline" id="template-cancel">إلغاء التعديل</button></div>
-    </form>
-  </dialog>
-  <dialog id="settings-dialog" aria-labelledby="settings-title">
-    <div class="dialog-heading"><h2 id="settings-title">الإعدادات</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <section class="settings-block">
-      <h3>الفريق والصلاحيات</h3>
-      <p class="muted small">مين يدخل الموقع، مين يقفل، مين يفتح، ومين يعدل الإعدادات. "سماح" = قد إيه ممكن يكون ناقص آخر اليوم من غير ما يتقفل.</p>
-      <div id="rules-editor" class="rules-editor"></div>
-      <p id="rules-note" class="muted small" hidden></p>
-    </section>
-    <section class="settings-block" id="window-block">
-      <h3>وقت تعديل التارجت</h3>
-      <p class="muted small">التارجت بيتقفل باقي الأسبوع. هنا تحدد إمتى الأسبوع اللي جاي يتفتح للتعديل وإمتى يقفل.</p>
-      <div class="window-editor">
-        <p id="window-state" class="window-state"><i></i>—</p>
-        <div class="window-grid">
-          <label class="field">يفتح يوم<select id="window-open-day"></select></label>
-          <label class="field">الساعة<input id="window-open-hour" type="number" min="0" max="23" step="1"></label>
-          <label class="field">يقفل يوم<select id="window-close-day"></select></label>
-          <label class="field">الساعة<input id="window-close-hour" type="number" min="0" max="23" step="1"></label>
-        </div>
-        <p class="muted small">افتراضي: يفتح الخميس 3 الفجر ويقفل الجمعة 3 الفجر مع بداية الأسبوع الجديد.</p>
-        <button id="window-save" class="button outline" type="button">حفظ وقت التعديل</button>
+      <div id="resolved" class="resolved" hidden><span>معاينة الرسالة</span><p id="resolved-body" dir="auto"></p></div>
+      <p id="message-error" class="error" aria-live="polite"></p>
+      <div class="channel-buttons" id="channel-buttons">
+        <button type="button" data-channel="whatsapp" class="button primary"><svg><use href="#whatsapp"/></svg>فتح واتساب</button>
+        <button type="button" data-channel="telegram" class="button telegram"><svg><use href="#plane"/></svg>فتح تيليجرام</button>
+        <button type="button" data-channel="instagram" class="button instagram"><svg><use href="#instagram"/></svg>فتح إنستجرام</button>
+      </div>
+      <div class="compose-footer">
+        <button type="button" id="copy-button" class="button quiet"><svg><use href="#copy"/></svg>نسخ الرسالة</button>
+        <span class="compose-note">الإرسال يدوي من داخل المنصة.</span>
       </div>
     </section>
-    <section class="settings-block">
-      <h3>الشعار</h3>
-      <p class="muted small">ارفع الشعار الأصلي لعرضه على هذا المتصفح.</p>
-      <div class="dialog-actions">
-        <button id="logo-upload" class="button primary" type="button"><svg><use href="#upload"/></svg>رفع الشعار</button>
-        <button id="logo-remove" class="button outline" type="button" hidden>حذف الشعار المحلي</button>
-        <button id="migrate-local" class="button outline" type="button" hidden>نقل بيانات النسخة السابقة</button>
-        <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
-      </div>
-    </section>
-    <p id="install-help" class="muted small" hidden></p>
-  </dialog>
-  <dialog id="copy-dialog" aria-labelledby="copy-title">
-    <div class="dialog-heading"><h2 id="copy-title">انسخ الرسالة يدويًا</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <p>حدّد النص وانسخه ثم الصقه في المحادثة.</p>
-    <textarea id="copy-text" readonly rows="5" aria-label="الرسالة الجاهزة للنسخ"></textarea>
-    <div class="dialog-actions"><a id="copy-open" class="button instagram" target="_blank" rel="noopener noreferrer" hidden>فتح إنستجرام</a></div>
-  </dialog>
-  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
-    <div class="dialog-heading"><h2 id="confirm-title">تأكيد الحذف</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <p id="confirm-detail"></p>
-    <div class="dialog-actions"><button id="confirm-action" type="button" class="button primary">حذف</button><button type="button" class="button outline" data-close>إلغاء</button></div>
-  </dialog>
-  <dialog id="preview-dialog" class="wide-dialog" aria-labelledby="preview-title">
-    <div class="dialog-heading"><h2 id="preview-title">معاينة الاستيراد</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <div class="preview-options">
-      <label class="field">ورقة العمل<select id="preview-sheet"></select></label>
-      <label class="check"><input type="checkbox" id="preview-include"> استيراد هذه الورقة</label>
-      <label class="check"><input type="checkbox" id="preview-header"> أول صف عناوين</label>
+  </div>
+
+  <section id="week-tasks" class="card team-card" aria-labelledby="week-title">
+    <div class="section-heading list-heading"><span class="section-icon"><svg><use href="#list"/></svg></span><div><h2 id="week-title">مهام الأسبوع</h2><p id="week-range"></p></div>
+      <div class="team-actions"><button id="copy-week" class="button outline" type="button"><svg><use href="#copy"/></svg>انسخ مهام الأسبوع اللي فات</button><button id="add-task" class="button primary" type="button"><svg><use href="#plus"/></svg>إضافة مهمة</button></div>
     </div>
-    <div id="column-map" class="column-map"></div>
-    <p id="preview-summary" role="status"></p>
-    <div id="preview-rows"></div>
-    <div class="dialog-actions"><button id="import-confirm" class="button primary" type="button">اعتماد الاستيراد</button><button class="button outline" type="button" data-close>إلغاء</button></div>
-  </dialog>
-  <dialog id="sent-dialog" aria-labelledby="sent-title">
-    <div class="dialog-heading"><h2 id="sent-title">بعت الرسالة؟</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <p id="sent-caption"></p><label class="field">المهمة التي ساعدت فيها<select id="sent-owner"></select></label>
-    <div class="dialog-actions"><button id="sent-yes" class="button primary" type="button">أيوه، بعتها</button><button class="button outline" type="button" data-close>لسه</button></div>
-  </dialog>
-  <dialog id="task-dialog" aria-labelledby="task-dialog-title">
-    <form id="task-form">
-      <div class="dialog-heading"><h2 id="task-dialog-title">مهمة أسبوعية</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-      <div class="editor-grid"><label class="field">صاحب المهمة<select id="task-owner" required></select></label><label class="field">النوع<select id="task-kind"><option value="outreach">تواصل مع العملاء</option><option value="manual">مهمة يدوية</option></select></label></div>
-      <label class="field">اسم المهمة<input id="task-title" required maxlength="120"></label>
-      <label class="field">المطلوب يوميًا<input id="task-goal" type="number" min="1" max="100000" required></label>
-      <fieldset><legend>أيام العمل</legend><div id="task-days" class="task-days"></div></fieldset>
-      <div class="dialog-actions"><button class="button primary" type="submit">حفظ المهمة</button><button class="button outline" type="button" data-close>إلغاء</button></div>
-    </form>
-  </dialog>
-  <dialog id="work-dialog" aria-labelledby="work-dialog-title">
-    <form id="work-form">
-      <div class="dialog-heading"><h2 id="work-dialog-title">تسجيل الإنجاز</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-      <p id="work-caption"></p>
-      <label class="field">اليوم<input id="work-date" type="date" required></label>
-      <label class="field">إجمالي ما نفّذته بنفسك في هذا اليوم<input id="work-amount" type="number" min="0" max="100000" required></label>
-      <div class="dialog-actions"><button class="button primary" type="submit">حفظ الإنجاز</button><button class="button outline" type="button" data-close>إلغاء</button></div>
-    </form>
-  </dialog>
-  <dialog id="targets-dialog" aria-labelledby="targets-title">
-    <div class="dialog-heading"><h2 id="targets-title">أهداف الأسبوع</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <p class="muted small">حددوا التارجت بتاع كل واحد للأسبوع ده. بيتجدد كل أسبوع لوحده.</p>
-    <p id="targets-window" class="targets-locked" hidden></p>
-    <div id="targets-editor" class="targets-editor"></div>
-    <div class="dialog-actions"><button id="save-targets" class="button primary" type="button">حفظ الأهداف</button><button class="button outline" type="button" data-close>إلغاء</button></div>
-  </dialog>
-  <dialog id="channels-dialog" aria-labelledby="channels-title">
-    <div class="dialog-heading"><h2 id="channels-title">قنوات العميل</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <div id="channels-list" class="channels-list"></div>
-    <div class="channel-add">
-      <select id="channel-kind" aria-label="نوع القناة"></select>
-      <input id="channel-value" dir="ltr" placeholder="رقم / يوزر / إيميل / لينك" aria-label="قيمة القناة">
-      <button id="channel-add" class="button outline" type="button">إضافة</button>
+    <div id="task-list" class="task-list"></div>
+    <h3 class="activity-title">الإنجازات المسجلة هذا الأسبوع</h3>
+    <div id="work-list" class="work-list"></div><button id="work-more" class="button quiet" type="button" hidden>عرض المزيد</button>
+  </section>
+  <section id="performance" class="card team-card" aria-labelledby="performance-title">
+    <div class="section-heading"><span class="section-icon"><svg><use href="#clock"/></svg></span><div><h2 id="performance-title">لوحة الأداء</h2><p>توقيت القاهرة · المقارنة مع نفس عدد الأيام من الأسبوع السابق.</p></div></div>
+    <div id="performance-list" class="performance-list"></div>
+    <h3 class="activity-title">الإنجاز اليومي</h3><div id="daily-chart"></div><div id="chart-legend" class="chart-legend"></div>
+  </section>
+  <footer><span dir="ltr">SO7BA · Software &amp; Web Solutions</span><span><svg><use href="#shield"/></svg>العملاء والمهام والإنجازات مشتركة بين حسابات الفريق.</span></footer>
+</main>
+
+<dialog id="paste-dialog" aria-labelledby="paste-title">
+  <form id="paste-form">
+    <div class="dialog-heading"><h2 id="paste-title">لصق قائمة عملاء</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+    <label class="field">الصق الصفوف من Excel أو اكتب كل عميل في سطر<textarea id="paste-text" rows="8" required dir="auto" placeholder="اسم العميل، رقم العميل، رابط الحساب"></textarea></label>
+    <p>استخدم رابط الحساب أو اسم العمود لتحديد منصة اليوزر.</p>
+    <div class="dialog-actions"><button type="submit" class="button primary">استيراد القائمة</button><button type="button" class="button outline" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+<dialog id="client-dialog" aria-labelledby="client-dialog-title">
+  <form id="client-form">
+    <div class="dialog-heading"><h2 id="client-dialog-title">تعديل العميل</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+    <p id="client-original" class="original-row" hidden></p>
+    <label class="field">اسم العميل<input id="edit-name" maxlength="120"></label>
+    <div class="editor-grid">
+      <label class="field">رقم الجوال / واتساب<input id="edit-phone" dir="ltr" inputmode="tel" maxlength="80"></label>
+      <label class="field">يوزر أو رابط تيليجرام<input id="edit-telegram" dir="ltr" maxlength="300"></label>
+      <label class="field">رقم تيليجرام (لو مختلف)<input id="edit-telegramPhone" dir="ltr" inputmode="tel" maxlength="80"></label>
+      <label class="field">يوزر أو رابط إنستجرام<input id="edit-instagram" dir="ltr" maxlength="300"></label>
     </div>
-  </dialog>
-  <dialog id="add-client-dialog" aria-labelledby="add-client-title">
-    <form id="add-client-form">
-      <div class="dialog-heading"><h2 id="add-client-title">عميل جديد</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-      <label class="field">اسم العميل<input id="add-name" maxlength="120" required></label>
-      <label class="field">رقم الواتساب (اختياري)<input id="add-phone" dir="ltr" inputmode="tel" maxlength="80" placeholder="+9665…"></label>
-      <div class="editor-grid">
-        <label class="field">قناة تانية<select id="add-kind"></select></label>
-        <label class="field">قيمتها<input id="add-other" dir="ltr" maxlength="300" placeholder="@user / mail@site.com / لينك"></label>
-      </div>
-      <p class="muted small">العميل مش بيدخل في التارجت بمجرد ما يتضاف. بيدخل أول ما حد يبعتله فعلاً.</p>
-      <p id="add-error" class="error" aria-live="polite"></p>
-      <div class="dialog-actions"><button class="button primary" type="submit">حفظ العميل</button><button type="button" class="button outline" data-close>إلغاء</button></div>
-    </form>
-  </dialog>
-  <dialog id="rewards-dialog" aria-labelledby="rewards-title">
-    <div class="dialog-heading"><h2 id="rewards-title">شاراتك</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <div id="rewards-body"></div>
-  </dialog>
-  <dialog id="proof-dialog" aria-labelledby="proof-title">
-    <div class="dialog-heading"><h2 id="proof-title">إثبات الإرسال</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
-    <p id="proof-caption" class="muted small"></p>
-    <label class="field">إثبات بالكلام (اختياري)<textarea id="proof-note" rows="3" maxlength="1200" placeholder="الصق نص الرسالة اللي بعتها أو أي ملاحظة"></textarea></label>
-    <div class="proof-drop">
-      <label class="field">سكرين شوت (اختياري)<input id="proof-file" type="file" accept="image/*"></label>
-      <img id="proof-preview" class="proof-preview" alt="" hidden>
-      <p class="proof-note" id="proof-state">من غير إثبات الرسالة بتتحسب عادي، بس بتظهر «من غير إثبات» على كارت الفريق.</p>
+    <label class="field">الحالة<select id="edit-status"></select></label>
+    <p id="edit-error" class="error" aria-live="polite"></p>
+    <div class="dialog-actions"><button type="submit" class="button primary">حفظ العميل</button><button type="button" class="button outline" data-close>إلغاء</button><button id="client-remove" type="button" class="button quiet danger push-end">حذف العميل</button></div>
+  </form>
+</dialog>
+<dialog id="template-dialog" aria-labelledby="template-dialog-title">
+  <div class="dialog-heading"><h2 id="template-dialog-title">قوالب الرسائل</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+  <div id="template-list" class="template-list"></div>
+  <button type="button" id="template-add" class="button outline"><svg><use href="#plus"/></svg>إضافة قالب</button>
+  <form id="template-form" hidden>
+    <label class="field">اسم القالب<input id="template-name" maxlength="80" required></label>
+    <label class="field">النص<textarea id="template-body" rows="4" maxlength="2500" required dir="auto"></textarea></label>
+    <div class="token-list">
+      <button type="button" data-token="اسم_العميل">+ اسم العميل</button>
+      <button type="button" data-token="اسم_الموظف">+ اسم الموظف</button>
+      <button type="button" data-token="الخدمة">+ الخدمة</button>
     </div>
-    <div class="dialog-actions"><button id="proof-save" class="button primary" type="button">حفظ الإثبات</button><button class="button outline" type="button" data-close>خلاص، من غير إثبات</button></div>
-  </dialog>
-  <div id="nudge" class="nudge" hidden role="status" aria-live="polite"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div class="dialog-actions"><button type="submit" class="button primary">حفظ القالب</button><button type="button" class="button outline" id="template-cancel">إلغاء التعديل</button></div>
+  </form>
+</dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dialog-heading"><h2 id="settings-title">الإعدادات</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+  <p>ارفع الشعار الأصلي لعرضه على هذا المتصفح.</p>
+  <div class="dialog-actions">
+    <button id="logo-upload" class="button primary" type="button"><svg><use href="#upload"/></svg>رفع الشعار</button>
+    <button id="logo-remove" class="button outline" type="button" hidden>حذف الشعار المحلي</button>
+    <button id="migrate-local" class="button outline" type="button" hidden>نقل بيانات النسخة السابقة</button>
+    <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+  </div>
+  <p id="install-help" hidden></p>
+</dialog>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <div class="dialog-heading"><h2 id="copy-title">انسخ الرسالة يدويًا</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+  <p>حدّد النص وانسخه ثم الصقه في المحادثة.</p>
+  <textarea id="copy-text" readonly rows="5" aria-label="الرسالة الجاهزة للنسخ"></textarea>
+  <div class="dialog-actions"><a id="copy-open" class="button instagram" target="_blank" rel="noopener noreferrer" hidden>فتح إنستجرام</a></div>
+</dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dialog-heading"><h2 id="confirm-title">تأكيد الحذف</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+  <p id="confirm-detail"></p>
+  <div class="dialog-actions"><button id="confirm-action" type="button" class="button primary">حذف</button><button type="button" class="button outline" data-close>إلغاء</button></div>
+</dialog>
+<dialog id="preview-dialog" class="wide-dialog" aria-labelledby="preview-title">
+  <div class="dialog-heading"><h2 id="preview-title">معاينة الاستيراد</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+  <div class="preview-options">
+    <label class="field">ورقة العمل<select id="preview-sheet"></select></label>
+    <label><input type="checkbox" id="preview-include"> استيراد هذه الورقة</label>
+    <label><input type="checkbox" id="preview-header"> أول صف عناوين</label>
+  </div>
+  <div id="column-map" class="column-map"></div>
+  <p id="preview-summary" role="status"></p>
+  <div id="preview-rows"></div>
+  <div class="dialog-actions"><button id="import-confirm" class="button primary" type="button">اعتماد الاستيراد</button><button class="button outline" type="button" data-close>إلغاء</button></div>
+</dialog>
+<dialog id="sent-dialog" aria-labelledby="sent-title">
+  <div class="dialog-heading"><h2 id="sent-title">بعت الرسالة؟</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+  <p id="sent-caption"></p><label class="field">المهمة التي ساعدت فيها<select id="sent-owner"></select></label>
+  <div class="dialog-actions"><button id="sent-yes" class="button primary" type="button">أيوه، بعتها</button><button class="button outline" type="button" data-close>لسه</button></div>
+</dialog>
+<dialog id="task-dialog" aria-labelledby="task-dialog-title">
+  <form id="task-form">
+    <div class="dialog-heading"><h2 id="task-dialog-title">مهمة أسبوعية</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+    <div class="editor-grid"><label class="field">صاحب المهمة<select id="task-owner" required></select></label><label class="field">النوع<select id="task-kind"><option value="outreach">تواصل مع العملاء</option><option value="manual">مهمة يدوية</option></select></label></div>
+    <label class="field">اسم المهمة<input id="task-title" required maxlength="120"></label>
+    <label class="field">المطلوب يوميًا<input id="task-goal" type="number" min="1" max="100000" required></label>
+    <fieldset><legend>أيام العمل</legend><div id="task-days" class="task-days"></div></fieldset>
+    <div class="dialog-actions"><button class="button primary" type="submit">حفظ المهمة</button><button class="button outline" type="button" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+<dialog id="work-dialog" aria-labelledby="work-dialog-title">
+  <form id="work-form">
+    <div class="dialog-heading"><h2 id="work-dialog-title">تسجيل الإنجاز</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+    <p id="work-caption"></p>
+    <label class="field">اليوم<input id="work-date" type="date" required></label>
+    <label class="field">إجمالي ما نفّذته بنفسك في هذا اليوم<input id="work-amount" type="number" min="0" max="100000" required></label>
+    <div class="dialog-actions"><button class="button primary" type="submit">حفظ الإنجاز</button><button class="button outline" type="button" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

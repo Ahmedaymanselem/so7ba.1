@@ -1,25 +1,18 @@
 {
   "id": "./",
-  "name": "SO7BA | مساحة الفريق",
+  "name": "SO7BA | قائمة العملاء",
   "short_name": "SO7BA",
-  "description": "مساحة عمل فريق SO7BA: قائمة عملاء مشتركة، أهداف أسبوعية، ومتابعة يومية.",
+  "description": "استيراد قوائم العملاء ومتابعة المحادثات على واتساب وتيليجرام وإنستجرام",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
-  "orientation": "portrait-primary",
-  "background_color": "#191410",
-  "theme_color": "#191410",
-  "categories": ["business", "productivity"],
+  "background_color": "#F9F9F7",
+  "theme_color": "#0F3B22",
   "icons": [
     { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "./assets/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "shortcuts": [
-    { "name": "العملاء", "url": "./#clients", "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }] },
-    { "name": "الأهداف", "url": "./#home", "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }] }
   ]
 }
