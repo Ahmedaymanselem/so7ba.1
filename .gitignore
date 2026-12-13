@@ -12,3 +12,7 @@ Thumbs.db
 Desktop.ini
 .vercel
 .env*
+_grant.sql
+_rls.sql
+push/nudge-secret-local.txt
+supabase/.temp/

@@ -38,7 +38,7 @@ select
   ), 0) as done,
   coalesce((
     select round(sum(t.amount) / 5.0) from public.so7ba_weekly_targets t
-    where t.member_id = m.id
+    where t.member_id = m.id::text
       and t.week_start = (select max(week_start) from public.so7ba_weekly_targets)
   ), 0) as target
 from public.so7ba_members m, today;
