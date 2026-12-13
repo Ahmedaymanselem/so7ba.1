@@ -1136,8 +1136,8 @@
   }
 
   /* ---------------- views ---------------- */
-  const VIEWS = { home: "home", clients: "clients", compose: "compose", tasks: "week-tasks", performance: "performance" };
-  const HASHES = { home: "#home", clients: "#clients", compose: "#compose", tasks: "#week-tasks", performance: "#performance" };
+  const VIEWS = { home: "home", clients: "clients", compose: "compose", tasks: "week-tasks", performance: "performance", dashboard: "dashboard" };
+  const HASHES = { home: "#home", clients: "#clients", compose: "#compose", tasks: "#week-tasks", performance: "#performance", dashboard: "#dashboard" };
   function currentView() {
     const hash = location.hash.replace("#", "");
     return Object.keys(VIEWS).find(key => VIEWS[key] === hash || key === hash) || "home";
@@ -1151,11 +1151,13 @@
       if (link.dataset.nav === name) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
+    if (name === "dashboard") { try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); } }
     if (scroll) window.scrollTo(0, 0);
   }
   function go(name) {
     if (location.hash === HASHES[name]) showView(name);
     else location.hash = HASHES[name];
+    if (name === "dashboard") { try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); } }
   }
   window.addEventListener("hashchange", () => showView(currentView()));
 
@@ -1494,6 +1496,7 @@
     try { celebrate(); } catch (error) { console.error("celebrate", error); }
     showBlocked();
     try { checkNudges(); } catch (error) { console.error("nudge", error); }
+    try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); }
   }
 
   let quotaChannel = null;
@@ -1699,6 +1702,9 @@
   globalThis.so7baHome = {
     render, afterLogin, showView, go, ensureXlsx, loadQuota, openTargets,
     channelsOf, openChannels, openExtraChannel,
+    /* read-only helpers for the executive dashboard layer (dashboard.js) */
+    countedDoneOn: doneOn, countedDoneBetween: doneBetween,
+    weeklyTargetOf: weeklyTarget, dailyTargetOf: dailyTarget, businessDateOf: businessDate,
     demoLock(row) { locks = [row]; quotaReady = true; render(); },
     demoRules(rows) { rules = new Map(rows.map(row => [row.member_id, row])); quotaReady = true; render(); },
     demoTargets(rows) { targets = rows; render(); },

@@ -6,6 +6,7 @@ const prefix = "so7ba-chat:" + self.registration.scope + ":";
 const cacheName = prefix + "v" + BUILD;
 const precache = [
   "./index.html", "./styles.css", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
+  "./splash.js", "./dashboard.js",
   "./supabase-config.js", "./vendor/supabase.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
   "./assets/arabic-regular.woff", "./assets/arabic-bold.woff",
@@ -13,6 +14,9 @@ const precache = [
 ];
 const lazyAssets = ["./vendor/xlsx.full.min.js"];
 const staticUrls = new Set([...precache, ...lazyAssets].map(file => new URL(file, self.registration.scope).href));
+/* Core shell: always network-first (fresh on every load), cache only as offline fallback. */
+const shellFiles = ["./index.html", "./styles.css", "./app.js", "./app2.js", "./crm.js", "./version.js"];
+const shellUrls = new Set(shellFiles.map(file => new URL(file, self.registration.scope).href));
 
 
 /* push from the site: named, personal, at most three a day */
@@ -53,7 +57,9 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key)));
+    /* purge every legacy so7ba-chat:* cache except this build, so Brave and mobile
+       browsers drop stale shells immediately without manual clearing */
+    await Promise.all(keys.filter(key => key.startsWith("so7ba-chat:") && key !== cacheName).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -62,10 +68,33 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || !request.url.startsWith(self.registration.scope)) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match(new URL("./index.html", self.registration.scope))));
+    /* strict network-first for the document, cache only when offline */
+    event.respondWith(fetch(request, { cache: "no-store" }).then(async response => {
+      if (response && response.ok) {
+        const cache = await caches.open(cacheName);
+        await cache.put(new URL("./index.html", self.registration.scope), response.clone());
+      }
+      return response;
+    }).catch(() => caches.match(new URL("./index.html", self.registration.scope))));
     return;
   }
   if (!staticUrls.has(request.url) && request.destination !== "image") return;
+  if (shellUrls.has(request.url)) {
+    /* core shell files: network-first, cache is only the offline fallback */
+    event.respondWith((async () => {
+      const cache = await caches.open(cacheName);
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response && response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
+    })());
+    return;
+  }
   /* stale-while-revalidate: show the cached copy, always refresh it from the network */
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);

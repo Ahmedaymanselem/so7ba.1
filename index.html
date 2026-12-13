@@ -39,6 +39,8 @@
   <script src="./app2.js" defer></script>
   <script src="./mobile.js" defer></script>
   <script src="./crm.js" defer></script>
+  <script src="./splash.js" defer></script>
+  <script src="./dashboard.js" defer></script>
 </head>
 <body class="locked">
   <div class="vault" id="vault" aria-hidden="true">
@@ -111,11 +113,12 @@
         <a href="#compose" data-nav="compose" title="إرسال"><svg><use href="#chat"/></svg><span class="nav-label">إرسال</span></a>
         <a href="#week-tasks" data-nav="tasks">المهام</a>
         <a href="#performance" data-nav="performance" title="الأداء"><svg><use href="#chart"/></svg><span class="nav-label">الأداء</span></a>
+        <a href="#dashboard" data-nav="dashboard" title="لوحة التحكم"><svg><use href="#chart"/></svg><span class="nav-label">لوحة التحكم</span></a>
       </nav>
       <div class="topbar-actions">
         <span class="live-chip"><i></i>مباشر</span>
         <button type="button" class="button quiet" id="templates-open"><svg><use href="#file"/></svg><span class="label-full">القوالب</span></button>
-        <button type="button" id="install" class="button quiet"><svg><use href="#download"/></svg><span class="label-full">تثبيت</span></button>
+        <button type="button" id="install" class="button quiet"><svg><use href="#download"/></svg><span class="label-full">تثبيت التطبيق</span></button>
         <span class="account" id="account-chip"><b id="account-name"></b></span>
         <button id="logout" type="button" class="button quiet">خروج</button>
         <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
@@ -155,6 +158,7 @@
       <a href="#compose" data-nav="compose" title="إرسال"><svg><use href="#chat"/></svg><span class="nav-label">إرسال</span></a>
       <a href="#week-tasks" data-nav="tasks"><svg><use href="#calendar"/></svg>المهام</a>
       <a href="#performance" data-nav="performance" title="الأداء"><svg><use href="#chart"/></svg><span class="nav-label">الأداء</span></a>
+      <a href="#dashboard" data-nav="dashboard" title="لوحة التحكم"><svg><use href="#chart"/></svg><span class="nav-label">لوحة التحكم</span></a>
     </nav>
     <div class="menu-block">
       <h3>المظهر</h3>
@@ -172,6 +176,7 @@
       </div>
     </div>
     <div class="menu-actions">
+      <button type="button" id="install-mobile" class="button primary"><svg><use href="#download"/></svg>تثبيت التطبيق</button>
       <button type="button" id="menu-settings" class="button outline"><svg><use href="#settings"/></svg>الإعدادات</button>
       <button type="button" id="menu-sound" class="button outline"><svg><use href="#sound-on"/></svg>الصوت</button>
       <button type="button" id="menu-logout" class="button quiet"><svg><use href="#arrow"/></svg>خروج</button>
@@ -483,6 +488,48 @@
       <div id="chart-legend" class="chart-legend"></div>
     </section>
 
+    <section id="dashboard" class="view" aria-labelledby="dashboard-title" tabindex="-1">
+      <div class="dash-head">
+        <div>
+          <p class="card-kicker">نظرة تنفيذية لحظية</p>
+          <h1 id="dashboard-title">لوحة التحكم</h1>
+          <p class="muted small">البيانات الحية من قاعدة الفريق — تحديث تلقائي مع كل تغيير.</p>
+        </div>
+        <button type="button" id="install-dash" class="button primary"><svg><use href="#download"/></svg>تثبيت التطبيق</button>
+      </div>
+
+      <div class="dash-grid">
+        <article class="card dash-span-4 dash-tiles-card">
+          <header class="card-head">
+            <div><p class="card-kicker">مسار العملاء</p><h2>الإجمالي والحالة</h2></div>
+          </header>
+          <div id="dash-tiles" class="dash-tiles"></div>
+        </article>
+
+        <article class="card dash-span-8 dash-alerts-card">
+          <header class="card-head">
+            <div><p class="card-kicker">يحتاج إجراء</p><h2>التنبيهات</h2></div>
+          </header>
+          <div id="dash-alerts" class="dash-alerts"></div>
+        </article>
+
+        <article class="card dash-span-5 dash-channels-card">
+          <header class="card-head">
+            <div><p class="card-kicker">القنوات التسع</p><h2>توزيع العملاء حسب القناة</h2></div>
+          </header>
+          <div id="dash-channels" class="dash-channels"></div>
+        </article>
+
+        <article class="card dash-span-7 dash-team-card">
+          <header class="card-head">
+            <div><p class="card-kicker">تقدّم الأهداف</p><h2>الفريق اليوم والأسبوع</h2></div>
+            <span class="muted small">سيمو · أحمد · مازن</span>
+          </header>
+          <div id="dash-team" class="dash-team"></div>
+        </article>
+      </div>
+    </section>
+
     <section id="mazen-approve-card" class="card">
       <div class="section-heading"><span class="section-icon"><svg><use href="#shield"/></svg></span><div><h2>اعتماد مازن للإرسال</h2><p>إرسال سيمو وأحمد لا يُحتسب في الهدف إلا بعد اعتماد مازن.</p></div></div>
       <ol id="mazen-queue" class="work-list" style="list-style:none;margin:0;padding:0"></ol>
@@ -504,6 +551,7 @@
     <a href="#compose" data-nav="compose"><svg><use href="#chat"/></svg><span>إرسال</span></a>
     <a href="#week-tasks" data-nav="tasks"><svg><use href="#list"/></svg><span>المهام</span></a>
     <a href="#performance" data-nav="performance"><svg><use href="#chart"/></svg><span>الأداء</span></a>
+    <a href="#dashboard" data-nav="dashboard"><svg><use href="#chart"/></svg><span>لوحة التحكم</span></a>
   </nav>
 
   <dialog id="paste-dialog" aria-labelledby="paste-title">
@@ -599,6 +647,16 @@
     </section>
     <p id="install-help" class="muted small" hidden></p>
   </dialog>
+  <dialog id="ios-install-dialog" aria-labelledby="ios-install-title">
+    <div class="dialog-heading"><h2 id="ios-install-title">أضف التطبيق إلى الشاشة الرئيسية</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+    <p class="muted small">في Safari على آيفون أو آيباد، ثبّت التطبيق في خطوتين:</p>
+    <ol class="ios-steps">
+      <li>اضغط زر <b>مشاركة</b> <svg><use href="#upload"/></svg> في أسفل الشاشة.</li>
+      <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b>.</li>
+    </ol>
+    <div class="dialog-actions"><button type="button" class="button primary" data-close>تمام، فهمت</button></div>
+  </dialog>
+
   <dialog id="copy-dialog" aria-labelledby="copy-title">
     <div class="dialog-heading"><h2 id="copy-title">انسخ الرسالة يدويًا</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
     <p>حدّد النص وانسخه ثم الصقه في المحادثة.</p>
