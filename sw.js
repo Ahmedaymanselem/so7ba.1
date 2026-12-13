@@ -1,18 +1,51 @@
 "use strict";
 
 const prefix = "so7ba-chat:" + self.registration.scope + ":";
-const cacheName = prefix + "v5";
-const files = [
-  "./index.html", "./styles.css", "./core.js", "./import.js", "./app.js", "./team.js", "./supabase-config.js", "./vendor/xlsx.full.min.js", "./vendor/supabase.js", "./manifest.webmanifest",
+const cacheName = prefix + "v8";
+const precache = [
+  "./index.html", "./styles.css", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js",
+  "./supabase-config.js", "./vendor/supabase.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
-  "./assets/arabic-regular.woff", "./assets/arabic-bold.woff"
+  "./assets/arabic-regular.woff", "./assets/arabic-bold.woff",
+  "./assets/unlock.mp3", "./assets/win.mp3"
 ];
-const staticUrls = new Set(files.map(file => new URL(file, self.registration.scope).href));
+const lazyAssets = ["./vendor/xlsx.full.min.js"];
+const staticUrls = new Set([...precache, ...lazyAssets].map(file => new URL(file, self.registration.scope).href));
+
+
+/* push from the site: named, personal, at most three a day */
+self.addEventListener("push", event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; }
+  catch { data = { body: event.data ? event.data.text() : "" }; }
+  const title = data.title || "SO7BA";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "",
+    icon: "./assets/icon-192.png",
+    badge: "./assets/icon-192.png",
+    dir: "rtl",
+    lang: "ar",
+    tag: data.tag || "so7ba-nudge",
+    renotify: false,
+    data: { url: data.url || "./#home" }
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "./#home";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const client of list) {
+      if (client.url.startsWith(self.registration.scope) && "focus" in client) return client.focus();
+    }
+    return self.clients.openWindow(target);
+  }));
+});
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(
-    files.map(file => new Request(new URL(file, self.registration.scope), { cache: "reload" }))
-  )));
+    precache.map(file => new Request(new URL(file, self.registration.scope), { cache: "reload" }))
+  )).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
