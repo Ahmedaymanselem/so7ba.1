@@ -177,7 +177,7 @@ async function connectSession(session) {
     if (version !== authVersion) return;
     console.error("session", error);
     byId("auth-message").textContent = error.code === "42501"
-      ? "الحساب ده مش مسموح له يدخل المساحة. كلّم سليمان."
+      ? "الحساب ده مش مسموح له يدخل المساحة. كلّم سيمو."
       : error.message && /غير مضاف/.test(error.message)
         ? error.message
         : "تعذّر الدخول دلوقتي. راجع الاتصال وجرّب تاني.";

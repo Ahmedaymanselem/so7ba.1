@@ -9,8 +9,8 @@ alter table public.so7ba_members add constraint so7ba_members_name_check
   check (name in ('سيمو','أحمد','مازن'));
 alter table public.so7ba_members add column if not exists role text not null default 'frontend'
   check (role in ('frontend','social_sales','backend'));
-alter table public.so7ba_members add column if not exists theme text not null default 'daylight'
-  check (theme in ('daylight','obsidian','midnight'));
+alter table public.so7ba_members add column if not exists theme text not null default 'dark'
+  check (theme in ('light','dark','night'));
 alter table public.so7ba_members add column if not exists lang text not null default 'ar' check (lang in ('ar','en'));
 alter table public.so7ba_members add column if not exists sound_enabled boolean not null default true;
 alter table public.so7ba_members add column if not exists grace_buffer integer not null default 5 check (grace_buffer between 0 and 100);
@@ -46,7 +46,7 @@ create index if not exists so7ba_client_search_name on public.so7ba_clients(lowe
 -- Work: extend channels for all 9
 alter table public.so7ba_work drop constraint if exists so7ba_work_channel_check;
 alter table public.so7ba_work add constraint so7ba_work_channel_check
-  check (channel in ('whatsapp','telegram','instagram','snapchat','twitter_x','tiktok','facebook','email','phone'));
+  check (channel in ('whatsapp','telegram','instagram','snapchat','x','twitter_x','tiktok','facebook','email','phone','other',''));
 
 -- Targets: weekly lock + daily breakdown
 create table if not exists public.so7ba_targets (
@@ -172,9 +172,9 @@ begin
   if action in ('save_prefs','set_target','unlock_member','lock_member') then
     if not public.so7ba_is_member() then raise exception 'هذا الحساب غير مسموح له باستخدام مساحة العمل.' using errcode='42501'; end if;
     if action = 'save_prefs' then
-      th := coalesce(nullif(p->>'theme',''),'daylight');
+      th := coalesce(nullif(p->>'theme',''),'dark');
       lg := coalesce(nullif(p->>'lang',''),'ar');
-      if th not in ('daylight','obsidian','midnight') or lg not in ('ar','en') then raise exception 'إعداد غير صالح.'; end if;
+      if th not in ('light','dark','night') or lg not in ('ar','en') then raise exception 'إعداد غير صالح.'; end if;
       update public.so7ba_members set theme=th, lang=lg,
         sound_enabled=coalesce((p->>'sound_enabled')::boolean, sound_enabled),
         grace_buffer=coalesce(nullif(p->>'grace_buffer','')::int, grace_buffer),

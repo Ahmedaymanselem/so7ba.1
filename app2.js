@@ -154,9 +154,10 @@
     // Manual work and Mazen's own sends always count.
     const me = (state.members || []).find(m => m.id === id);
     const isMazen = !!me && (me.role === "social_sales" || String(me.name || "").includes("مازن"));
+    const gateReady = (state.members || []).some(m => Object.prototype.hasOwnProperty.call(m, "role"));
     return (state.work || []).filter(work => {
       if (work.actor_id !== id || work.work_date !== isoDate) return false;
-      if (work.kind === "manual" || isMazen) return true;
+      if (!gateReady || work.kind === "manual" || isMazen) return true;
       const client = work.client_id ? (state.clients || []).find(c => c.id === work.client_id) : null;
       return !!client?.mazen_approved;
     }).reduce((sum, work) => sum + (Number(work.amount) || 0), 0);
