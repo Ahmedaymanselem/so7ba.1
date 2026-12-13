@@ -840,6 +840,7 @@ legend{font-size:12px;font-weight:700;color:var(--ink2);padding-inline:6px}
   .window-grid{grid-template-columns:1fr}
   .tabbar a{font-size:9.5px}
   .tabbar a svg{width:20px;height:20px}
+  .tabbar a span{font-size:9px}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -1305,3 +1306,95 @@ body.locked .tabbar{display:none!important}
 }
 .tabbar a[aria-current="page"]{color:var(--mint)}
 .tabbar a[aria-current="page"] svg{opacity:1}
+
+/* ============================================================
+   TEAM RECORDS — scorecard, rewards log, official documents
+   ============================================================ */
+.trec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.trec-card{display:grid;gap:13px;min-width:0}
+.trec-card.is-me{border-color:var(--mint-line);box-shadow:var(--shadow-soft)}
+.trec-head{display:flex;align-items:center;gap:12px;min-width:0}
+.trec-head .avatar{width:44px;height:44px;font-size:15px}
+.trec-id{min-width:0;flex:1}
+.trec-id h3{font-size:16px;color:var(--paper);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trec-score{text-align:end;flex:none}
+.trec-score b{display:block;font-size:28px;line-height:1;color:var(--mint);font-variant-numeric:var(--tnum)}
+.trec-score small{font-size:10.5px;font-weight:700;color:var(--faint)}
+.trec-bars,.trec-parts{display:grid;gap:8px}
+.trec-bar-row,.trec-part{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:11.5px;color:var(--muted);min-width:0}
+.trec-part{grid-template-columns:minmax(0,1fr) 88px auto}
+.trec-bar-row .bar,.trec-part .bar{min-width:0}
+.trec-bar-row bdi,.trec-part bdi{font-variant-numeric:var(--tnum);color:var(--paper);font-weight:700;white-space:nowrap}
+.trec-meta bdi{font-variant-numeric:var(--tnum);font-weight:700;color:var(--ink2)}
+.trec-badges{display:flex;flex-wrap:wrap;gap:7px}
+.trec-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  background:var(--w08);border:1px solid var(--edge2);color:var(--faint);font-size:11.5px;font-weight:700}
+.trec-chip svg{width:13px;height:13px}
+.trec-chip.on{background:var(--mint-soft);border-color:var(--mint-line);color:var(--mint)}
+.trec-rewards h4{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--paper);margin-bottom:9px}
+.trec-rewards h4 svg{width:16px;height:16px;color:var(--mint)}
+.trec-rewards ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.trec-reward{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:14px;
+  background:var(--w08);border:1px solid var(--edge2);min-width:0}
+.trec-reward>svg{width:18px;height:18px;color:var(--mint);margin-top:1px}
+.trec-reward-main{min-width:0;flex:1;display:grid;gap:2px}
+.trec-reward-main b{font-size:13px;color:var(--paper);overflow-wrap:anywhere}
+.trec-reward-main small{font-size:11.5px;color:var(--faint);overflow-wrap:anywhere}
+.trec-pts{font-size:12.5px;font-weight:800;color:var(--mint);font-variant-numeric:var(--tnum);white-space:nowrap}
+.trec-del{flex:none;width:32px;height:32px;color:var(--bad)}
+.trec-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.trec-top{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:12px;font-weight:800;color:var(--mint)}
+.trec-top svg{width:16px;height:16px}
+@media (max-width:900px){
+  .trec-grid{grid-template-columns:minmax(0,1fr)}
+  .trec-actions .button{flex:1;min-height:44px}
+  .view-head h1#team-title{display:none}
+}
+@media (max-width:400px){
+  .trec-bar-row{grid-template-columns:1fr auto}
+  .trec-bar-row .bar{grid-column:1/-1;grid-row:2}
+  .trec-part{grid-template-columns:minmax(0,1fr) auto}
+  .trec-part .bar{display:none}
+}
+/* official documents (on-screen preview inside dialog) */
+.doc{background:var(--glass-strong);border:1px solid var(--mint-line);border-radius:22px;
+  padding:28px;color:var(--ink);display:grid;gap:14px;margin:6px 0 4px}
+.doc-head{text-align:center;display:grid;gap:2px}
+.doc-brand{font-size:30px;font-weight:800;letter-spacing:.05em;color:var(--paper)}
+.doc-brand span{color:var(--mint)}
+.doc-head small{font-size:11px;letter-spacing:.14em;color:var(--muted)}
+.doc-head h2{font-size:21px;line-height:1.4;color:var(--paper);margin-top:8px}
+.doc-role{color:var(--muted);font-size:13px}
+.doc-lead{font-size:15.5px;line-height:1.9;text-align:center}
+.doc-meta{display:grid;gap:0;margin:0}
+.doc-row{display:flex;justify-content:space-between;gap:16px;padding:8px 2px;border-bottom:1px solid var(--edge3)}
+.doc-row dt{color:var(--muted);font-size:12.5px;font-weight:700}
+.doc-row dd{font-weight:800;color:var(--paper);text-align:end;font-variant-numeric:var(--tnum)}
+.doc-badges{display:flex;flex-wrap:wrap;gap:7px;margin:0}
+.doc-badges span{padding:4px 11px;border-radius:999px;background:var(--mint-soft);border:1px solid var(--mint-line);color:var(--mint);font-size:12px;font-weight:800}
+.doc-body{font-size:13.5px;line-height:1.9;color:var(--ink2)}
+.doc section{display:grid;gap:8px}
+.doc section h3{font-size:14px;color:var(--paper);border-bottom:1px solid var(--edge2);padding-bottom:6px}
+.doc-skills,.doc-rewards{margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:13px;line-height:1.7}
+.doc-sign{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid var(--edge2);padding-top:14px;font-size:12.5px;color:var(--muted);font-weight:700}
+.doc-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px dashed var(--edge2);padding-top:12px;font-size:11.5px;color:var(--faint)}
+@media (max-width:400px){.doc{padding:18px}.doc-row{flex-direction:column;gap:2px}.doc-row dd{text-align:start}}
+/* print: the document only, clean black on white */
+/* phone dock with 7 items: icon-only under 640px so nothing overflows */
+@media (max-width:640px){
+  .tabbar a span{display:none}
+  .tabbar a{padding:9px 2px}
+  .tabbar a svg{width:21px;height:21px}
+}
+@media print{
+  body>*:not(#doc-dialog),#doc-dialog .dialog-heading,#doc-dialog .dialog-actions,
+  .topbar,.m-header,.tabbar,.vault,.splash{display:none!important}
+  #doc-dialog{position:static!important;max-height:none!important;overflow:visible!important;border:0!important;background:#fff!important;box-shadow:none!important;padding:0!important}
+  .doc{background:#fff!important;color:#111!important;border:1px solid #999!important;border-radius:0;box-shadow:none!important;margin:0;padding:18px}
+  .doc-brand,.doc-head h2,.doc-row dd,.doc section h3{color:#111!important}
+  .doc-brand span{color:#0f766e!important}
+  .doc-head small,.doc-role,.doc-row dt,.doc-sign,.doc-foot{color:#444!important}
+  .doc-body,.doc-skills,.doc-rewards{color:#222!important}
+  .doc-badges span{background:#eefaf7!important;border-color:#0f766e!important;color:#0f5b52!important}
+  @page{margin:12mm}
+}

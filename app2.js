@@ -1136,8 +1136,8 @@
   }
 
   /* ---------------- views ---------------- */
-  const VIEWS = { home: "home", clients: "clients", compose: "compose", tasks: "week-tasks", performance: "performance", dashboard: "dashboard" };
-  const HASHES = { home: "#home", clients: "#clients", compose: "#compose", tasks: "#week-tasks", performance: "#performance", dashboard: "#dashboard" };
+  const VIEWS = { home: "home", clients: "clients", compose: "compose", tasks: "week-tasks", performance: "performance", dashboard: "dashboard", team: "team" };
+  const HASHES = { home: "#home", clients: "#clients", compose: "#compose", tasks: "#week-tasks", performance: "#performance", dashboard: "#dashboard", team: "#team" };
   function currentView() {
     const hash = location.hash.replace("#", "");
     return Object.keys(VIEWS).find(key => VIEWS[key] === hash || key === hash) || "home";
@@ -1152,12 +1152,14 @@
       else link.removeAttribute("aria-current");
     });
     if (name === "dashboard") { try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); } }
+    if (name === "team") { try { globalThis.so7baTeamRecords?.render?.(); } catch (e) { console.error("team records", e); } }
     if (scroll) window.scrollTo(0, 0);
   }
   function go(name) {
     if (location.hash === HASHES[name]) showView(name);
     else location.hash = HASHES[name];
     if (name === "dashboard") { try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); } }
+    if (name === "team") { try { globalThis.so7baTeamRecords?.render?.(); } catch (e) { console.error("team records", e); } }
   }
   window.addEventListener("hashchange", () => showView(currentView()));
 
@@ -1497,6 +1499,7 @@
     showBlocked();
     try { checkNudges(); } catch (error) { console.error("nudge", error); }
     try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); }
+    try { globalThis.so7baTeamRecords?.render?.(); } catch (e) { console.error("team records", e); }
   }
 
   let quotaChannel = null;
@@ -1705,6 +1708,7 @@
     /* read-only helpers for the executive dashboard layer (dashboard.js) */
     countedDoneOn: doneOn, countedDoneBetween: doneBetween,
     weeklyTargetOf: weeklyTarget, dailyTargetOf: dailyTarget, businessDateOf: businessDate,
+    canManage,
     demoLock(row) { locks = [row]; quotaReady = true; render(); },
     demoRules(rows) { rules = new Map(rows.map(row => [row.member_id, row])); quotaReady = true; render(); },
     demoTargets(rows) { targets = rows; render(); },

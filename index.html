@@ -41,6 +41,7 @@
   <script src="./crm.js" defer></script>
   <script src="./splash.js" defer></script>
   <script src="./dashboard.js" defer></script>
+  <script src="./team-records.js" defer></script>
 </head>
 <body class="locked">
   <div class="vault" id="vault" aria-hidden="true">
@@ -98,6 +99,8 @@
     <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
     <symbol id="moonstar" viewBox="0 0 24 24"><path d="M19 13.5A7 7 0 0 1 10.5 5a7.5 7.5 0 1 0 8.5 8.5Z"/><path d="M17 4.2l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5Z"/></symbol>
     <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4m8-4v4M3.5 10h17"/></symbol>
+    <symbol id="trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 5H4.5a3.5 3.5 0 0 0 3.6 3.5M16 5h3.5a3.5 3.5 0 0 1-3.6 3.5M12 13v3m-3.5 4h7M12 16v4"/></symbol>
+    <symbol id="gift" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M12 10v10M4 14h16M12 10a2.8 2.8 0 1 1 3.6-2.6C15 8.4 13.5 9 12 10ZM12 10a2.8 2.8 0 1 0-3.6-2.6c.6 1 2.1 1.6 3.6 2.6Z"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -114,6 +117,7 @@
         <a href="#week-tasks" data-nav="tasks">المهام</a>
         <a href="#performance" data-nav="performance" title="الأداء"><svg><use href="#chart"/></svg><span class="nav-label">الأداء</span></a>
         <a href="#dashboard" data-nav="dashboard" title="لوحة التحكم"><svg><use href="#chart"/></svg><span class="nav-label">لوحة التحكم</span></a>
+        <a href="#team" data-nav="team" title="الفريق والمكافآت"><svg><use href="#trophy"/></svg><span class="nav-label">الفريق</span></a>
       </nav>
       <div class="topbar-actions">
         <span class="live-chip"><i></i>مباشر</span>
@@ -159,6 +163,7 @@
       <a href="#week-tasks" data-nav="tasks"><svg><use href="#calendar"/></svg>المهام</a>
       <a href="#performance" data-nav="performance" title="الأداء"><svg><use href="#chart"/></svg><span class="nav-label">الأداء</span></a>
       <a href="#dashboard" data-nav="dashboard" title="لوحة التحكم"><svg><use href="#chart"/></svg><span class="nav-label">لوحة التحكم</span></a>
+      <a href="#team" data-nav="team" title="الفريق والمكافآت"><svg><use href="#trophy"/></svg><span class="nav-label">الفريق</span></a>
     </nav>
     <div class="menu-block">
       <h3>المظهر</h3>
@@ -530,6 +535,18 @@
       </div>
     </section>
 
+    <section id="team" class="view" aria-labelledby="team-title" tabindex="-1">
+      <div class="dash-head">
+        <div>
+          <p class="card-kicker">سجل الفريق الرسمي</p>
+          <h1 id="team-title">الفريق والمكافآت</h1>
+          <p class="muted small">نقاط أداء وسرعة تنفيذ ومكافآت موثقة لكل عضو — وشهادات رسمية جاهزة للطباعة.</p>
+        </div>
+      </div>
+      <p class="muted small" id="team-records-note" hidden>المكافآت بتتسجل على جهازك ده دلوقتي — شغّل supabase/rewards.sql على قاعدة so7ba.1 علشان تتزامن مع الفريق كله.</p>
+      <div id="team-board" class="trec-grid"></div>
+    </section>
+
     <section id="mazen-approve-card" class="card">
       <div class="section-heading"><span class="section-icon"><svg><use href="#shield"/></svg></span><div><h2>اعتماد مازن للإرسال</h2><p>إرسال سيمو وأحمد لا يُحتسب في الهدف إلا بعد اعتماد مازن.</p></div></div>
       <ol id="mazen-queue" class="work-list" style="list-style:none;margin:0;padding:0"></ol>
@@ -552,6 +569,7 @@
     <a href="#week-tasks" data-nav="tasks"><svg><use href="#list"/></svg><span>المهام</span></a>
     <a href="#performance" data-nav="performance"><svg><use href="#chart"/></svg><span>الأداء</span></a>
     <a href="#dashboard" data-nav="dashboard"><svg><use href="#chart"/></svg><span>لوحة التحكم</span></a>
+    <a href="#team" data-nav="team"><svg><use href="#trophy"/></svg><span>الفريق</span></a>
   </nav>
 
   <dialog id="paste-dialog" aria-labelledby="paste-title">
@@ -733,6 +751,22 @@
       <p id="add-error" class="error" aria-live="polite"></p>
       <div class="dialog-actions"><button class="button primary" type="submit">حفظ العميل</button><button type="button" class="button outline" data-close>إلغاء</button></div>
     </form>
+  </dialog>
+  <dialog id="grant-reward-dialog" aria-labelledby="grant-reward-title">
+    <form id="grant-reward-form">
+      <div class="dialog-heading"><h2 id="grant-reward-title">منح مكافأة لـ <span id="grant-who"></span></h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+      <label class="field">نوع المكافأة<select id="grant-kind"><option value="badge">شارة</option><option value="gift">هدية</option><option value="appreciation">تقدير</option><option value="speed_bonus">مكافأة سرعة</option><option value="certificate">شهادة</option></select></label>
+      <label class="field">عنوان المكافأة<input id="grant-title-input" maxlength="120" required placeholder="مثال: هدية إتمام أسبوع نضيف"></label>
+      <label class="field">ملاحظة (اختياري)<input id="grant-note" maxlength="500"></label>
+      <label class="field">النقاط<input id="grant-points" type="number" min="0" max="100000" value="10"></label>
+      <p id="grant-error" class="error" aria-live="polite"></p>
+      <div class="dialog-actions"><button type="submit" class="button primary">منح المكافأة</button><button type="button" class="button outline" data-close>إلغاء</button></div>
+    </form>
+  </dialog>
+  <dialog id="doc-dialog" class="wide-dialog" aria-labelledby="doc-title">
+    <div class="dialog-heading"><h2 id="doc-title">مستند رسمي</h2><button type="button" data-close class="icon-button" aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+    <div id="doc-body"></div>
+    <div class="dialog-actions"><button type="button" id="doc-print" class="button primary"><svg><use href="#download"/></svg>طباعة / حفظ PDF</button><button type="button" class="button outline" data-close>إغلاق</button></div>
   </dialog>
   <dialog id="rewards-dialog" aria-labelledby="rewards-title">
     <div class="dialog-heading"><h2 id="rewards-title">شاراتك</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
