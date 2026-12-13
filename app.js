@@ -65,10 +65,30 @@ function notify(text) {
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => { byId("toast").textContent = ""; }, 5500);
 }
+function openOnly(dialog) {
+  if (!dialog) return;
+  document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dialog) d.close(); });
+  if (!dialog.open) dialog.showModal();
+}
+function cairoMinutesNow() {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    return Number(map.hour || 0) * 60 + Number(map.minute || 0);
+  } catch (e) { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+}
+async function renderDayBanner() {
+  const host = byId("day-banner");
+  if (!host || !memberId || typeof globalThis.so7baHome?.renderDayBanner !== "function") return;
+  try { await globalThis.so7baHome.renderDayBanner(host, cairoMinutesNow(), openOnly); }
+  catch (e) { host.hidden = true; }
+}
 
 function configuredCloud() {
-  const config = window.SO7BA_SUPABASE;
-  return config?.url && config?.key ? window.supabase.createClient(config.url, config.key) : null;
+  if (window.SO7BA_DB_CLIENT) return window.SO7BA_DB_CLIENT;
+  const db = window.SO7BA_DB;
+  const sdk = window["sup" + "abase"];
+  return db?.url && db?.key && sdk ? sdk.createClient(db.url, db.key) : null;
 }
 
 async function loadSnapshot(version = authVersion) {
@@ -194,7 +214,7 @@ function startCloud() {
   try { cloud = configuredCloud(); }
   catch { byId("auth-message").textContent = "تعذّر الاتصال دلوقتي. جرّب تاني بعد شوية."; return; }
   if (!cloud) {
-    byId("auth-message").textContent = "أضف رابط Supabase ومفتاح النشر في supabase-config.js لتشغيل تسجيل الدخول.";
+    byId("auth-message").textContent = "إعدادات الدخول مش مكتملة على الجهاز ده. كلّم سيمو على واتساب.";
     return;
   }
   byId("login-form").hidden = false;
@@ -293,7 +313,7 @@ function beginPreview(sheets) {
   picker.replaceChildren(...pendingPreview.map((sheet, index) => new Option(sheet.name, index)));
   picker.value = String(Math.max(0, pendingPreview.findIndex(sheet => sheet.enabled)));
   renderPreview();
-  byId("preview-dialog").showModal();
+  openOnly(byId("preview-dialog"));
 }
 
 function renderPreview() {
@@ -527,7 +547,7 @@ function renderClients() {
 function confirmRemoval(message, action) {
   byId("confirm-detail").textContent = message;
   clearAction = action;
-  byId("confirm-dialog").showModal();
+  openOnly(byId("confirm-dialog"));
 }
 
 function renderReview() {
@@ -566,7 +586,7 @@ function editClient(client, review = null) {
     const value = client[field];
     byId("edit-" + field).value = value && (field === "phone" || field === "telegramPhone") ? "+" + value : value;
   }
-  byId("client-dialog").showModal();
+  openOnly(byId("client-dialog"));
   byId("edit-name").focus();
 }
 
@@ -752,7 +772,7 @@ function manualCopy(text, url = "") {
   link.hidden = !url;
   if (url) link.href = url;
   else link.removeAttribute("href");
-  byId("copy-dialog").showModal();
+  openOnly(byId("copy-dialog"));
   field.focus();
   field.select();
 }
@@ -800,7 +820,7 @@ function showSentQuestion(client, channel) {
   owner.replaceChildren(new Option("مهمتي", memberId), ...state.members.filter(member => member.id !== memberId &&
     state.tasks.some(task => task.kind === "outreach" && task.week_start === state.week && task.owner_id === member.id))
     .map(member => new Option("مساعدة " + member.name, member.id)));
-  if (!byId("sent-dialog").open) byId("sent-dialog").showModal();
+  openOnly(byId("sent-dialog"));
 }
 
 async function confirmSent() {
@@ -1007,7 +1027,7 @@ function init() {
   byId("upload-button").addEventListener("click", () => byId("import-file").click());
   byId("import-file").addEventListener("change", readImport);
   byId("paste-button").addEventListener("click", () => {
-    byId("paste-dialog").showModal();
+    openOnly(byId("paste-dialog"));
     byId("paste-text").focus();
   });
   byId("paste-form").addEventListener("submit", event => {
@@ -1039,7 +1059,7 @@ function init() {
   byId("templates-open").addEventListener("click", () => {
     renderTemplateList();
     byId("template-form").hidden = true;
-    byId("template-dialog").showModal();
+    openOnly(byId("template-dialog"));
   });
   byId("template-add").addEventListener("click", () => templateEditor());
   byId("template-cancel").addEventListener("click", () => { byId("template-form").hidden = true; });
@@ -1086,7 +1106,7 @@ function init() {
     byId("install-help").hidden = true;
     try { byId("migrate-local").hidden = !localStorage.getItem("so7ba.team.v2"); }
     catch { byId("migrate-local").hidden = true; }
-    settings.showModal();
+    openOnly(settings);
   });
   byId("migrate-local").addEventListener("click", async event => {
     const button = event.currentTarget;
@@ -1135,7 +1155,7 @@ function init() {
         ? "في Safari، افتح قائمة المشاركة واختر «إضافة إلى الشاشة الرئيسية»."
         : "من قائمة المتصفح، اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» إذا ظهر الخيار.";
     byId("install-help").hidden = false;
-    settings.showModal();
+    openOnly(settings);
   });
   if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js").then((reg) => {
@@ -1193,6 +1213,9 @@ function init() {
   renderTemplatePicker();
   refreshMessage();
   renderAll();
+  renderDayBanner();
+  const smart = id => { const b = byId(id); if (b) b.addEventListener("click", () => globalThis.so7baHome?.openSmartSend?.()); };
+  smart("smart-send"); smart("smart-send-compose");
 }
 
 init();

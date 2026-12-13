@@ -1,0 +1,7 @@
+/* SO7BA v10 — vault, light theme, bento, overflow (reference copy; active rules live in styles.css tail) */
+html,body{overflow-x:hidden!important;max-width:100%}
+:root[data-theme="daylight"],:root[data-theme="light"]{--base:#F6F7FB;--paper:#0F172A;--ink:#0F172A;--muted:#475569;--mint:#4F46E5;--good:#10B981}
+.vault{position:fixed!important;inset:0;height:100dvh;z-index:9999!important;background:#0B0E14!important;color:#E2E8F0}
+dialog{width:min(92vw,480px)!important;max-height:85dvh!important;overflow-y:auto!important;overflow-x:hidden!important}
+.card{border-radius:20px}
+@keyframes fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}

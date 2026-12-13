@@ -51,7 +51,9 @@ function openTask(task = null) {
     label.append(input, day);
     return label;
   }));
-  byId("task-dialog").showModal();
+  const taskDialog = byId("task-dialog");
+  document.querySelectorAll("dialog[open]").forEach(d => { if (d !== taskDialog) d.close(); });
+  if (taskDialog && !taskDialog.open) taskDialog.showModal();
 }
 
 function openManual(task) {
@@ -62,7 +64,9 @@ function openManual(task) {
   date.value = state.today;
   byId("work-caption").textContent = task.title + " · مهمة " + displayMember(task.owner_id);
   fillManualAmount();
-  byId("work-dialog").showModal();
+  const workDialog = byId("work-dialog");
+  document.querySelectorAll("dialog[open]").forEach(d => { if (d !== workDialog) d.close(); });
+  if (workDialog && !workDialog.open) workDialog.showModal();
 }
 
 function fillManualAmount() {
@@ -90,7 +94,14 @@ function renderTasks() {
     if (task.kind === "manual") card.append(button("سجّل إنجازك", () => openManual(task)));
     return card;
   }));
-  if (!tasks.length) taskList.append(element("p", { text: "أضف مهام هذا الأسبوع أو انسخ مهام الأسبوع السابق.", className: "history-empty" }));
+  if (!tasks.length) {
+    const empty = element("div", { text: "", className: "empty" });
+    empty.innerHTML = '<span class="empty-icon"><svg><use href="#calendar"/></svg></span><h3>لسه مفيش مهام الأسبوع ده</h3><p>أضف أول مهمة أو انسخ مهام الأسبوع اللي فات عشان تبدأوا الشغل.</p>';
+    const cta = element("button", { type: "button", text: "أضف أول مهمة", className: "button primary" });
+    cta.addEventListener("click", () => openTask());
+    empty.append(cta);
+    taskList.append(empty);
+  }
   const logs = state.work.filter(work => work.work_date >= state.week).slice().reverse();
   byId("work-list").replaceChildren(...logs.slice(0,workLimit).map(work => {
     const task = state.tasks.find(item => item.id === work.task_id);
@@ -99,7 +110,14 @@ function renderTasks() {
     const help = work.goal_owner_id !== work.actor_id ? " · ساعد " + displayMember(work.goal_owner_id) : "";
     return element("p", { text: dateCaption(work.work_date) + " · " + displayMember(work.actor_id) + " · " + title + " × " + work.amount + help });
   }));
-  if (!logs.length) byId("work-list").append(element("p", { text: "لسه مفيش إنجازات مسجلة هذا الأسبوع." }));
+  if (!logs.length) {
+    const empty = element("div", { text: "", className: "empty" });
+    empty.innerHTML = '<span class="empty-icon"><svg><use href="#check"/></svg></span><h3>لسه مفيش إنجازات هذا الأسبوع</h3><p>أول إنجاز تسجله هيظهر هنا على طول.</p>';
+    const cta = element("button", { type: "button", text: "سجّل أول إنجاز", className: "button primary" });
+    cta.addEventListener("click", () => { document.getElementById("quick-log")?.click(); });
+    empty.append(cta);
+    byId("work-list").append(empty);
+  }
   byId("work-more").hidden = logs.length <= workLimit;
 }
 
@@ -124,6 +142,15 @@ function renderPerformance() {
   const elapsed = days.filter(day => dayOffset(week,day) <= today);
   const priorWeek = dayOffset(week,-7);
   const priorToday = dayOffset(today,-7);
+  if (!state.members.length) {
+    const empty = element("div", { text: "", className: "empty" });
+    empty.innerHTML = '<span class="empty-icon"><svg><use href="#chart"/></svg></span><h3>لسه مفيش بيانات أداء</h3><p>لما تتسجل إنجازات وأهداف هتظهر هنا.</p>';
+    const cta = element("button", { type: "button", text: "سجّل هدف الأسبوع", className: "button primary" });
+    cta.addEventListener("click", () => document.getElementById("open-targets")?.click());
+    empty.append(cta);
+    byId("performance-list").replaceChildren(empty);
+    return;
+  }
   byId("performance-list").replaceChildren(...state.members.map(member => {
     const card = element("article", { className: "performance-item" });
     const daily = requested(member.id,week,[elapsed.at(-1)]);

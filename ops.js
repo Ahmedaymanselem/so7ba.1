@@ -81,7 +81,7 @@
       b.badges = rs ? (rs.badges || []) : [];
       b.points = rs ? (rs.points || 0) : 0;
       b.xp = b.total * 2 + streak * 10 + b.early;
-      b.level = 1 + Math.floor(b.xp / 200);
+      b.level = 1 + Math.floor(b.xp / 200); // xp curve only, not a displayed daily target
       b.rate = b.sends ? Math.round(b.early * 100 / b.sends) : 0;
     }
     const arr = Object.values(by);
@@ -322,6 +322,7 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         const dlg = $("ops-palette");
+        document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dlg) d.close(); });
         if (dlg && !dlg.open) { dlg.showModal(); renderPalette(""); }
       }
     });
@@ -355,7 +356,7 @@
     const D = derived();
     host.innerHTML = '<div class="ops-grid">' + feats1(D) + feats2(D) + feats3(D) + feats4(D) + feats5(D) + "</div>";
     wire(D); wire2(D); wire3(D);
-    const note = $("ops-note"); if (note) note.hidden = cloudOk;
+    const note = $("ops-note"); if (note) note.hidden = true;
   }
   function bootOps() {
     loadLocal();

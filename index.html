@@ -6,6 +6,19 @@
   <meta name="theme-color" content="#2a231c">
   <script>
     (function(){
+      var APP_VER = "2026-12-13.10";
+      try {
+        if (localStorage.getItem('so7ba_ver') !== APP_VER) {
+          if (window.caches) { caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k); }); }); }
+          if (navigator.serviceWorker) { navigator.serviceWorker.getRegistrations().then(function(regs){ regs.forEach(function(r){ r.unregister(); }); }); }
+          localStorage.setItem('so7ba_ver', APP_VER);
+          setTimeout(function(){ location.reload(); }, 50);
+        }
+      } catch (e) { try { localStorage.setItem('so7ba_ver', APP_VER); } catch (err) {} }
+    })();
+  </script>
+  <script>
+    (function(){
       var t="obsidian", l="ar";
       try{ t=localStorage.getItem("so7ba.theme")||"obsidian"; l=localStorage.getItem("so7ba.lang")||"ar"; }catch(e){}
       var alias={light:"daylight",dark:"obsidian",night:"midnight"}; t=alias[t]||t;
@@ -48,16 +61,18 @@
 <body class="locked">
   <div class="vault" id="vault" aria-hidden="true">
     <canvas class="vault-canvas" aria-hidden="true"></canvas>
+    <button class="vault-skip" type="button">Skip · تخطي</button>
     <div class="vault-inner">
-      <div class="vault-greet" id="vault-greet">أهلًا بيك</div>
       <div class="vault-dial">
         <div class="vault-ring a"></div>
         <div class="vault-ring b"></div>
+        <div class="vault-ring c"></div>
+        <div class="vault-ticks" aria-hidden="true"></div>
         <div class="vault-key"><svg viewBox="0 0 24 24"><path d="M12 3.5c3.6 0 6.5 2.9 6.5 6.5v10.5H5.5V10c0-3.6 2.9-6.5 6.5-6.5z"/><circle cx="12" cy="13.4" r="2.1"/><path d="M12 15.5v3"/></svg></div>
       </div>
-      <div class="vault-lab">بيفتح الخزنة</div>
+      <div class="vault-greet" id="vault-greet">Welcome back · SO7BA</div>
+      <div class="vault-lab" data-vault-label>بيفتح الخزنة</div>
       <div class="vault-bar"><i></i></div>
-      <button class="vault-skip" type="button">تخطي</button>
     </div>
   </div>
   <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
@@ -282,17 +297,19 @@
           <strong id="day-clock-left" dir="ltr">--:--</strong>
         </div>
       </div>
+      <div id="day-banner" class="day-banner" hidden role="status"></div>
 
       <div class="home-grid">
         <article class="card quota-card" id="my-quota">
           <header class="card-head">
-            <div><p class="card-kicker">هدفك النهارده</p><h2 id="my-quota-name">—</h2></div>
+            <div><p class="card-kicker">النهاردة</p><h2 id="my-quota-name">—</h2></div>
             <span class="chip" id="my-quota-state">—</span>
           </header>
+          <p class="muted small" id="my-quota-reset">—</p>
           <div class="ring-row">
             <div class="ring" id="my-ring" aria-hidden="true"></div>
             <div class="ring-side">
-              <p class="big-count"><b id="my-done">0</b><span id="my-target">/ 200</span></p>
+              <p class="big-count"><b id="my-done">0</b><span id="my-target">—</span></p>
               <p class="muted" id="my-left">—</p>
               <div class="bar" role="progressbar" aria-label="تقدم الأسبوع"><span id="my-week-fill"></span></div>
               <p class="muted small" id="my-week-text">—</p>
@@ -302,6 +319,7 @@
           <div class="quick-actions">
             <button id="quick-next" class="button primary" type="button"><svg><use href="#users"/></svg>العميل التالي</button>
             <button id="quick-log" class="button outline" type="button"><svg><use href="#check"/></svg>سجّل إنجاز</button>
+            <button id="smart-send" class="button outline" type="button"><svg><use href="#plane"/></svg>إرسال ذكي</button>
             <button id="open-rewards-quick" class="button quiet" type="button"><svg><use href="#shield"/></svg>شاراتي</button>
             <button id="open-targets" class="button quiet" type="button"><svg><use href="#target-icon"/></svg>أهداف الأسبوع</button>
           </div>
@@ -460,6 +478,7 @@
           </div>
           <div class="compose-footer">
             <button type="button" id="copy-button" class="button quiet"><svg><use href="#copy"/></svg>نسخ الرسالة</button>
+            <button type="button" id="smart-send-compose" class="button primary"><svg><use href="#plane"/></svg>إرسال ذكي</button>
             <span class="muted small">الإرسال يدوي من داخل واتساب.</span>
           </div>
         </aside>
@@ -496,6 +515,8 @@
       <h3 class="activity-title">الإنجاز اليومي</h3>
       <div id="daily-chart"></div>
       <div id="chart-legend" class="chart-legend"></div>
+      <h3 class="activity-title">مراجعة الأسبوع</h3>
+      <div id="weekly-review"></div>
     </section>
 
     <section id="dashboard" class="view" aria-labelledby="dashboard-title" tabindex="-1">
@@ -548,7 +569,6 @@
           <p class="muted small">نقاط أداء وسرعة تنفيذ ومكافآت موثقة لكل عضو — وشهادات رسمية جاهزة للطباعة.</p>
         </div>
       </div>
-      <p class="muted small" id="team-records-note" hidden>المكافآت بتتسجل على جهازك ده دلوقتي — شغّل supabase/rewards.sql على قاعدة so7ba.1 علشان تتزامن مع الفريق كله.</p>
       <div id="team-board" class="trec-grid"></div>
     </section>
 
@@ -560,7 +580,6 @@
           <p class="muted small">سلاسل، سباقات، مكافآت، ومصرف داخلي — كل حاجة للفريق بس، على نفس بيانات الشغل الحية.</p>
         </div>
       </div>
-      <p class="muted small" id="ops-note" hidden>بعض الحاجات بتتحفظ على جهازك ده دلوقتي — شغّل supabase/schema.sql المحدّث علشان تتزامن مع الفريق كله.</p>
       <div id="ops-board"></div>
     </section>
 
@@ -573,9 +592,7 @@
       <ol id="followup-queue" class="work-list" style="list-style:none;margin:0;padding:0"></ol>
     </section>
     <footer>
-      <span dir="ltr">v1.0.0 · All Rights Reserved © 2026 | By : Team so7ba</span>
-      <span><svg><use href="#shield"/></svg>العملاء والمهام والإنجازات مشتركة بين حسابات الفريق.</span>
-      <span class="build-tag" id="build-tag" dir="ltr"></span>
+      <span dir="ltr">By : Team so7ba</span>
     </footer>
   </main>
 

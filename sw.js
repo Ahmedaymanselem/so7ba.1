@@ -1,9 +1,6 @@
 "use strict";
 
-importScripts("./version.js");
-const BUILD = self.SO7BA_BUILD || "dev";
-const prefix = "so7ba-chat:" + self.registration.scope + ":";
-const cacheName = prefix + "v" + BUILD;
+const cacheName = "so7ba-v10-clean";
 const precache = [
   "./index.html", "./styles.css", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
   "./splash.js", "./dashboard.js", "./team-records.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js",
@@ -63,7 +60,7 @@ self.addEventListener("activate", event => {
     const keys = await caches.keys();
     /* purge every legacy so7ba-chat:* cache except this build, so Brave and mobile
        browsers drop stale shells immediately without manual clearing */
-    await Promise.all(keys.filter(key => key.startsWith("so7ba-chat:") && key !== cacheName).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key !== cacheName).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });

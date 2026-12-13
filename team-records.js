@@ -185,7 +185,7 @@
           (i === 0 && rows.length > 1 ? '<span class="trec-top">' + icon("trophy") + esc(tr("الأعلى هذا الأسبوع", "Top this week")) + '</span>' : "") +
         '</div></article>';
     }).join("") || '<p class="muted small">' + esc(tr("لا توجد بيانات فريق بعد.", "No team data yet.")) + '</p>';
-    if (note) note.hidden = !!(st()?.rewards);
+    if (note) note.hidden = true;
   }
   /* ---------------- documents ---------------- */
   function docRows(sc) {
@@ -262,6 +262,7 @@
     const host = $("doc-body"); if (!host || !m) return;
     host.innerHTML = kind === "cv" ? buildCV(m) : buildCertificate(m);
     const dialog = $("doc-dialog");
+    document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dialog) d.close(); });
     if (dialog && !dialog.open) dialog.showModal();
   }
 
@@ -284,6 +285,7 @@
     grantFor = members().find(m => String(m.id) === String(id)) || null;
     const who = $("grant-who"); if (who && grantFor) who.textContent = grantFor.name;
     const dialog = $("grant-reward-dialog");
+    document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dialog) d.close(); });
     if (dialog && !dialog.open) dialog.showModal();
     setTimeout(() => $("grant-title-input")?.focus(), 60);
   }

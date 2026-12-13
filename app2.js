@@ -280,7 +280,9 @@
     }
     renderTargetEditor();
     renderTargetsWindow();
-    document.getElementById("targets-dialog").showModal();
+    document.querySelectorAll("dialog[open]").forEach(d => { if (d.id !== "targets-dialog") d.close(); });
+    const targetsDialog = document.getElementById("targets-dialog");
+    if (targetsDialog && !targetsDialog.open) targetsDialog.showModal();
   }
   function renderTargetEditor() {
     const editable = canEditTargets();
@@ -700,7 +702,7 @@
     body.replaceChildren();
     const head = document.createElement("p");
     head.className = "muted small";
-    head.textContent = `سلسلتك ${daysText(stats.streak)} · ${daysText(stats.cleanDays)} نضيفة الأسبوع ده · ${stats.proofs} إرسال بإثبات.` +
+    head.textContent = `سلسلتك: ${stats.streak} يوم · ${daysText(stats.cleanDays)} نضيفة الأسبوع ده · ${stats.proofs} إرسال بإثبات.` +
       (trophy ? ` كأس الأسبوع مع ${trophy.name}.` : "");
     body.append(head);
     const grid = document.createElement("div");
@@ -906,6 +908,7 @@
     const label = (CHANNEL_PRESETS.find(item => item[0] === channel) || ["", "إرسال"])[1];
     if (caption) caption.textContent = `${client?.name || "العميل"} · ${label} · ${dayLabel(proofTarget.date)}`;
     const dialog = document.getElementById("proof-dialog");
+    document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dialog) d.close(); });
     if (dialog && !dialog.open) dialog.showModal();
   }
   function shrinkImage(file) {
@@ -1065,7 +1068,9 @@
     const title = document.getElementById("channels-title");
     if (title) title.textContent = "قنوات " + (client.name || "العميل");
     renderChannelList();
-    document.getElementById("channels-dialog").showModal();
+    document.querySelectorAll("dialog[open]").forEach(d => { if (d.id !== "channels-dialog") d.close(); });
+    const channelsDialog = document.getElementById("channels-dialog");
+    if (channelsDialog && !channelsDialog.open) channelsDialog.showModal();
   }
   function renderChannelList() {
     const host = document.getElementById("channels-list");
@@ -1203,12 +1208,16 @@
     const doneNode = document.getElementById("my-done");
     if (doneNode) doneNode.textContent = myDone;
     const targetNode = document.getElementById("my-target");
-    if (targetNode) targetNode.textContent = "/ " + myTarget;
+    const resetNode = document.getElementById("my-quota-reset");
+    if (targetNode) targetNode.textContent = myTarget ? "/ " + myTarget : "من غير تارجت";
+    if (resetNode) resetNode.textContent = myTarget
+      ? `التصفير اليومي الساعة 3:00 الفجر بتوقيت القاهرة · باقي ${Math.max(0, myTarget - myDone)}`
+      : "التصفير اليومي الساعة 3:00 الفجر بتوقيت القاهرة · من غير تارجت";
     const leftNode = document.getElementById("my-left");
     if (leftNode) {
       const remaining = Math.max(0, myTarget - myDone);
       leftNode.textContent = !myTarget
-        ? "مفيش هدف متسجل عليك دلوقتي"
+        ? "من غير تارجت — اشتغل على راحتك"
         : remaining ? `باقي ${remaining} على هدف النهارده` : "هدف النهارده خلص";
     }
     const ringNode = document.getElementById("my-ring");
@@ -1224,7 +1233,7 @@
     const weekText = document.getElementById("my-week-text");
     if (weekText) weekText.textContent = myWeekTarget
       ? `الأسبوع: ${myWeek} من ${myWeekTarget}`
-      : `الأسبوع: ${myWeek} · مفيش هدف أسبوعي متسجل`;
+      : myWeek ? `الأسبوع: ${myWeek} منجز · من غير تارجت أسبوعي` : "لسه مفيش إنجاز أسبوعي — سجّل هدف الأسبوع من الأزرار تحت";
     const chip = document.getElementById("my-quota-state");
     if (chip) {
       const info = stateChip(myDone, myTarget, myLock);
@@ -1242,6 +1251,8 @@
     renderRisk(today);
     renderPipeline();
     renderFeed(today);
+    try { renderWeeklyReview(); } catch (e) { console.error("weekly review", e); }
+    try { globalThis.so7baApp?.renderDayBanner?.(); } catch (e) { console.error("day banner", e); }
     renderRules();
   }
 
@@ -1266,7 +1277,7 @@
         <div class="team-main">
           <strong>${member.name}${member.id === memberId ? " · أنت" : ""}</strong>
           <div class="bar"><span style="width:${Math.min(100, target ? done * 100 / target : 0)}%"></span></div>
-          <p class="muted small">الأسبوع ${weekDone} / ${weekTarget} · سماح ${graceFor(member.id)}</p>
+          <p class="muted small">${weekTarget ? `الأسبوع ${weekDone} / ${weekTarget}` : weekDone ? `الأسبوع ${weekDone} منجز · من غير تارجت` : "لسه مفيش إنجاز أسبوعي"} · سماح ${graceFor(member.id)}</p>
           ${unverifiedToday(member.id, today) ? `<span class="verified-pill no">${unverifiedToday(member.id, today)} من غير إثبات</span>` : `<span class="verified-pill">الإرسال كله بإثبات</span>`}
         </div>
         <div class="team-meta"><b>${target ? `${done}/${target}` : `${done}`}</b><span class="chip ${info.tone}">${info.text}</span></div>`;
@@ -1560,7 +1571,9 @@
       const node = document.getElementById(id);
       if (node) node.value = "";
     }
-    document.getElementById("add-client-dialog").showModal();
+    document.querySelectorAll("dialog[open]").forEach(d => { if (d.id !== "add-client-dialog") d.close(); });
+    const addClientDialog = document.getElementById("add-client-dialog");
+    if (addClientDialog && !addClientDialog.open) addClientDialog.showModal();
     document.getElementById("add-name").focus();
   }
   async function submitAddClient(event) {
@@ -1684,6 +1697,7 @@
       if (button) button.addEventListener("click", () => {
         renderRewardsDialog();
         const dialog = document.getElementById("rewards-dialog");
+        document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dialog) d.close(); });
         if (dialog && !dialog.open) dialog.showModal();
       });
     }
@@ -1706,8 +1720,101 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 
+  async function renderDayBanner(host, cairoMinutes, openOnlyFn) {
+    host.hidden = true;
+    host.replaceChildren();
+    if (!memberId || !quotaReady) return;
+    const today = businessDate();
+    let dismissed = "";
+    try { dismissed = localStorage.getItem("so7ba.dayBanner.dismissed") || ""; } catch (e) {}
+    if (dismissed === today) return;
+    const unlockable = locks.find(lock => !lock.unlocked_at && String(lock.member_id) !== String(memberId) && canUnlock(memberId));
+    const nearCutoff = cairoMinutes >= 120 && cairoMinutes < 180;
+    if (!unlockable && !nearCutoff) return;
+    const text = document.createElement("span");
+    if (unlockable) text.textContent = "في قفل مفتوح على " + memberName(unlockable.member_id) + ". اليوم بيقفل 3:00 الفجر بتوقيت القاهرة؛ تقدر تفتحه دلوقتي.";
+    else text.textContent = "قرب قفل اليوم: التصفير الساعة 3:00 الفجر بتوقيت القاهرة. خلّص باقي هدفك قبل القفل.";
+    host.append(text);
+    if (unlockable) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button outline";
+      button.textContent = "افتح القفل";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        await unlockRow(unlockable.id);
+        button.disabled = false;
+      });
+      host.append(button);
+    }
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "icon-button";
+    close.setAttribute("aria-label", "إغلاق التذكير اليومي");
+    close.innerHTML = '<svg><use href="#close"/></svg>';
+    close.addEventListener("click", () => {
+      try { localStorage.setItem("so7ba.dayBanner.dismissed", today); } catch (e) {}
+      host.hidden = true;
+    });
+    host.append(close);
+    host.hidden = false;
+  }
+  function openSmartSend() {
+    try {
+      const wasCompose = document.getElementById("compose")?.classList.contains("active");
+      const client = currentId ? (state.clients || []).find(item => String(item.id) === String(currentId)) : null;
+      if (!client) {
+        go("clients");
+        setTimeout(() => document.getElementById("next-client")?.click(), 80);
+        notify("اخترنا لك العميل التالي. راجع الرسالة ثم اضغط إرسال ذكي مرة أخرى.");
+        return;
+      }
+      const msg = document.getElementById("message");
+      const text = (msg?.value || "").trim();
+      if (!text) {
+        go("compose");
+        setTimeout(() => document.getElementById("target")?.focus(), 60);
+        notify("اكتب الرسالة أو اختر قالبًا أولًا.");
+        return;
+      }
+      const selectors = wasCompose
+        ? ['[data-channel="whatsapp"]', '[data-channel="telegram"]', '[data-channel="instagram"]']
+        : ['[data-channel="whatsapp"]', '[data-channel="telegram"]', '[data-channel="instagram"]'];
+      const channelButton = selectors.map(selector => document.querySelector(selector)).find(button => button && !button.disabled && !button.hidden);
+      const routes = typeof clientRoutes === "function" ? clientRoutes(client) : [];
+      const route = routes.find(item => item.kind === channelButton?.dataset.channel) || routes[0];
+      if (!route) { notify("العميل ده مفيش له قناة تواصل جاهزة."); return; }
+      if (channelButton && channelButton.dataset.channel === route.kind) channelButton.click();
+      else window.open(route.href, "_blank", "noopener");
+      const before = (state.work || []).filter(work => String(work.client_id) === String(client.id) && work.actor_id === memberId && work.work_date === businessDate()).length;
+      setTimeout(() => {
+        const after = (state.work || []).filter(work => String(work.client_id) === String(client.id) && work.actor_id === memberId && work.work_date === businessDate()).length;
+        if (after === before && typeof askProof === "function") askProof(client.id, route.kind);
+      }, 450);
+    } catch (e) { notify("تعذّر فتح الإرسال الذكي."); }
+  }
+  function renderWeeklyReview() {
+    const host = document.getElementById("weekly-review");
+    if (!host) return;
+    const today = businessDate();
+    const cards = members().map(m => {
+      const done = doneOn(m.id, today);
+      const target = dailyTarget(m.id);
+      const weekDone = doneBetween(m.id, state.week, today);
+      const weekTarget = weeklyTarget(m.id);
+      const next = target ? "التالي: " + target + " اليوم" : "من غير تارجت";
+      return `<article class="card mini-review"><h4>${m.name}</h4><p class="muted small">اليوم: ${target ? done + " / " + target : done + " · من غير تارجت"} · الأسبوع: ${weekDone}${weekTarget ? " / " + weekTarget : ""}</p><p class="muted small">${next}</p></article>`;
+    }).join("");
+    host.innerHTML = cards || '<div class="empty"><span class="empty-icon"><svg><use href="#calendar"/></svg></span><h3>لسه مفيش بيانات أسبوعية</h3><p>أول ما تتسجل إنجازات هتظهر هنا.</p><button type="button" class="button primary" onclick="window.so7baHome.go(\'tasks\')">سجّل هدف الأسبوع</button></div>';
+  }
+  async function unlockFirstOpenLock() {
+    const lock = locks.find(item => !item.unlocked_at && String(item.member_id) !== String(memberId) && canUnlock(memberId));
+    if (!lock) return false;
+    await unlockRow(lock.id);
+    return true;
+  }
   globalThis.so7baHome = {
-    render, afterLogin, showView, go, ensureXlsx, loadQuota, openTargets,
+    render, afterLogin, showView, go, ensureXlsx, loadQuota, openTargets, openSmartSend, renderWeeklyReview, renderDayBanner, unlockFirstOpenLock,
     channelsOf, openChannels, openExtraChannel,
     /* read-only helpers for the executive dashboard layer (dashboard.js) */
     countedDoneOn: doneOn, countedDoneBetween: doneBetween,

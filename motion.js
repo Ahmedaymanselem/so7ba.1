@@ -1,8 +1,8 @@
-/* build .9 — one 5s vault intro: Canvas particles + dial/bloom (CSS) + unlock sound */
+/* build v10 — 5.5s cinematic vault intro: Canvas particles + metallic dial (CSS) + unlock sound */
 (() => {
   if (window.__so7baIntro) return;
   window.__so7baIntro = true;
-  const TOTAL = 5000;
+  const TOTAL = 5500;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function pickVault(){ return document.querySelector(".vault") || document.getElementById("vault"); }
@@ -48,8 +48,9 @@
     if (done) return; done = true; stop();
     removeEventListener("resize", resize);
     vault.classList.remove("open");
+    vault.classList.add("done");
     vault.setAttribute("aria-hidden","true");
-    setTimeout(() => { if (vault.parentNode) vault.remove(); }, 900);
+    setTimeout(() => { if (vault.parentNode) vault.remove(); }, 1200);
     if (window.so7baVault && window.so7baVault._reveal) window.so7baVault._reveal();
   }
   function start(){
@@ -58,14 +59,14 @@
     addEventListener("resize", resize, { once: true });
     vault.classList.add("open");
     vault.setAttribute("aria-hidden","false");
-    if (inner && !inner.querySelector(".vault-stage")) {
-      inner.innerHTML =
-        '<div class="vault-bar" aria-hidden="true"><span class="vault-bar-fill"></span></div>' +
-        '<div class="vault-stage"><div class="vault-spin"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="vault-ring a"/><circle cx="50" cy="50" r="34" class="vault-ring b"/><circle cx="50" cy="50" r="24" class="vault-ring c"/><circle cx="50" cy="50" r="5" class="vault-hub"/></svg></div>' +
-        '<div class="vault-bloom" aria-hidden="true"></div></div>' +
-        '<p class="vault-cap">SO7BA</p>' +
-        '<p class="vault-sub" data-vault-label>بيفتح الخزنة</p>';
+    const ticks = vault.querySelector(".vault-ticks");
+    if (ticks && !ticks.children.length) {
+      let html = "";
+      for (let i = 0; i < 36; i++) html += '<span style="--a:' + (i * 10) + 'deg"></span>';
+      ticks.innerHTML = html;
     }
+    const greet = vault.querySelector("#vault-greet");
+    if (greet) greet.textContent = "Welcome back · SO7BA";
     try { if (window.so7baSound && window.so7baSound.unlock) window.so7baSound.unlock(); } catch (e) {}
     setTimeout(finish, reduced ? 400 : TOTAL);
   }

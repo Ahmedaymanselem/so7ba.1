@@ -17,6 +17,7 @@
   function openMenu() {
     var dialog = $("menu-dialog");
     if (!dialog) return;
+    document.querySelectorAll("dialog[open]").forEach(function (d) { if (d !== dialog) d.close(); });
     if (typeof dialog.showModal === "function") { if (!dialog.open) dialog.showModal(); }
     else dialog.setAttribute("open", "");
     var name = $("account-name");
