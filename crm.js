@@ -11,7 +11,7 @@
   const gateReady = () => members().some(m => Object.prototype.hasOwnProperty.call(m, "role"));
   const isMazen = m => !!m && (m.role === "social_sales" || String(m.name || "").includes("مازن"));
   const memberName = id => members().find(m => m.id === id)?.name || "عضو الفريق";
-  const chLabel = { whatsapp: "واتساب", telegram: "تيليجرام", instagram: "إنستجرام", snapchat: "سناب شات", twitter_x: "إكس", tiktok: "تيك توك", facebook: "فيسبوك", email: "إيميل", phone: "تليفون" };
+  const chLabel = { whatsapp: "واتساب", telegram: "تيليجرام", instagram: "إنستجرام", snapchat: "سناب شات", x: "إكس", twitter_x: "إكس", tiktok: "تيك توك", facebook: "فيسبوك", email: "إيميل", phone: "تليفون", other: "قناة أخرى" };
   const say = t => { try { notify(t); } catch {} };
   const ding = () => { try { globalThis.so7baSound?.play?.("win"); } catch {} };
 

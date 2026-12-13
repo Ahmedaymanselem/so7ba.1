@@ -3,8 +3,8 @@
 begin;
 
 -- Members: rename legacy Simo account + add role/theme/lang/sound/lockout prefs
-update public.so7ba_members set name='سيمو' where name='سليمان';
 alter table public.so7ba_members drop constraint if exists so7ba_members_name_check;
+update public.so7ba_members set name='سيمو' where name='سليمان';
 alter table public.so7ba_members add constraint so7ba_members_name_check
   check (name in ('سيمو','أحمد','مازن'));
 alter table public.so7ba_members add column if not exists role text not null default 'frontend'
@@ -31,7 +31,7 @@ alter table public.so7ba_clients add column if not exists notes text not null de
 alter table public.so7ba_clients add column if not exists address text not null default '' check (length(address) <= 500);
 alter table public.so7ba_clients add column if not exists assigned_to uuid references public.so7ba_members(id);
 alter table public.so7ba_clients add column if not exists sent_by uuid references public.so7ba_members(id);
-alter table public.so7ba_clients add column if not exists sent_channel text check (sent_channel in ('whatsapp','telegram','instagram','snapchat','twitter_x','tiktok','facebook','email','phone'));
+alter table public.so7ba_clients add column if not exists sent_channel text check (sent_channel in ('whatsapp','telegram','instagram','snapchat','x','twitter_x','tiktok','facebook','email','phone','other',''));
 alter table public.so7ba_clients add column if not exists sent_at timestamptz;
 alter table public.so7ba_clients add column if not exists followup_due_at timestamptz;
 alter table public.so7ba_clients add column if not exists followup_done_at timestamptz;
@@ -222,8 +222,9 @@ begin
     return jsonb_build_object('ok',true);
   end if;
   if action = 'confirm_sent' then
-    -- legacy logic (work insert + status) then stamp sent metadata for 72h follow-up
-    perform public.so7ba_action_legacy('confirm_sent', p);
+    -- Accept all 10 channel presets: legacy only knows 3, so hand it a valid alias
+    -- (so7ba_work.channel is internal); the real channel is stamped into sent_channel below.
+    perform public.so7ba_action_legacy('confirm_sent', p || '{"channel":"whatsapp"}'::jsonb);
     update public.so7ba_clients
       set sent_at=coalesce(nullif(p->>'sent_at','')::timestamptz, now()),
           sent_by=coalesce(nullif(p->>'sent_by','')::uuid, actor),
