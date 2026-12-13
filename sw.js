@@ -6,7 +6,7 @@ const prefix = "so7ba-chat:" + self.registration.scope + ":";
 const cacheName = prefix + "v" + BUILD;
 const precache = [
   "./index.html", "./styles.css", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
-  "./splash.js", "./dashboard.js", "./team-records.js",
+  "./splash.js", "./dashboard.js", "./team-records.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js",
   "./supabase-config.js", "./vendor/supabase.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
   "./assets/arabic-regular.woff", "./assets/arabic-bold.woff",
@@ -15,7 +15,7 @@ const precache = [
 const lazyAssets = ["./vendor/xlsx.full.min.js"];
 const staticUrls = new Set([...precache, ...lazyAssets].map(file => new URL(file, self.registration.scope).href));
 /* Core shell: always network-first (fresh on every load), cache only as offline fallback. */
-const shellFiles = ["./index.html", "./styles.css", "./app.js", "./app2.js", "./crm.js", "./team-records.js", "./version.js"];
+const shellFiles = ["./index.html", "./styles.css", "./app.js", "./app2.js", "./crm.js", "./team-records.js", "./version.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js", "./dashboard.js", "./motion.js", "./splash.js", "./core.js", "./import.js", "./team.js"];
 const shellUrls = new Set(shellFiles.map(file => new URL(file, self.registration.scope).href));
 
 
@@ -46,6 +46,10 @@ self.addEventListener("notificationclick", event => {
     }
     return self.clients.openWindow(target);
   }));
+});
+
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("install", event => {

@@ -1136,8 +1136,8 @@
   }
 
   /* ---------------- views ---------------- */
-  const VIEWS = { home: "home", clients: "clients", compose: "compose", tasks: "week-tasks", performance: "performance", dashboard: "dashboard", team: "team" };
-  const HASHES = { home: "#home", clients: "#clients", compose: "#compose", tasks: "#week-tasks", performance: "#performance", dashboard: "#dashboard", team: "#team" };
+  const VIEWS = { home: "home", clients: "clients", compose: "compose", tasks: "week-tasks", performance: "performance", dashboard: "dashboard", team: "team", ops: "ops" };
+  const HASHES = { home: "#home", clients: "#clients", compose: "#compose", tasks: "#week-tasks", performance: "#performance", dashboard: "#dashboard", team: "#team", ops: "#ops" };
   function currentView() {
     const hash = location.hash.replace("#", "");
     return Object.keys(VIEWS).find(key => VIEWS[key] === hash || key === hash) || "home";
@@ -1153,6 +1153,7 @@
     });
     if (name === "dashboard") { try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); } }
     if (name === "team") { try { globalThis.so7baTeamRecords?.render?.(); } catch (e) { console.error("team records", e); } }
+    if (name === "ops") { try { globalThis.so7baOps?.render?.(); } catch (e) { console.error("ops", e); } }
     if (scroll) window.scrollTo(0, 0);
   }
   function go(name) {
@@ -1160,6 +1161,7 @@
     else location.hash = HASHES[name];
     if (name === "dashboard") { try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); } }
     if (name === "team") { try { globalThis.so7baTeamRecords?.render?.(); } catch (e) { console.error("team records", e); } }
+    if (name === "ops") { try { globalThis.so7baOps?.render?.(); } catch (e) { console.error("ops", e); } }
   }
   window.addEventListener("hashchange", () => showView(currentView()));
 
@@ -1500,6 +1502,7 @@
     try { checkNudges(); } catch (error) { console.error("nudge", error); }
     try { globalThis.so7baDashboard?.render?.(); } catch (e) { console.error("dashboard", e); }
     try { globalThis.so7baTeamRecords?.render?.(); } catch (e) { console.error("team records", e); }
+    try { globalThis.so7baOps?.render?.(); } catch (e) { console.error("ops", e); }
   }
 
   let quotaChannel = null;
@@ -1521,6 +1524,7 @@
     await reconcileLocks();
     subscribeQuota();
     render();
+    try { globalThis.so7baOps?.afterLogin?.(); } catch (e) { console.error("ops", e); }
     globalThis.so7baVault?.setGreeting?.(greetingFor(firstName(memberId)));
     setTimeout(() => { if (!nudgeShown) askPush(); }, 2600);
     clearInterval(clockTimer);

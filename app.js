@@ -1138,7 +1138,27 @@ function init() {
     settings.showModal();
   });
   if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
-    navigator.serviceWorker.register("./sw.js").catch((err) => { console.warn("sw register failed", err); });
+    navigator.serviceWorker.register("./sw.js").then((reg) => {
+      try { reg.update().catch(() => {}); } catch (e) {}
+      let reloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloading) return;
+        reloading = true;
+        try { sessionStorage.setItem("so7ba.sw.reload", String(Date.now())); } catch (e) {}
+        location.reload();
+      });
+      if (reg.waiting) { try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {} }
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        if (!w) return;
+        w.addEventListener("statechange", () => {
+          if (w.state === "installed" && reg.waiting) { try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {} }
+        });
+      });
+    }).catch((err) => { console.warn("sw register failed", err); });
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "SKIP_WAITING") location.reload();
+    });
   }
   window.addEventListener("storage", event => {
     if (event.key === logoKey || event.key === null) renderLogo();

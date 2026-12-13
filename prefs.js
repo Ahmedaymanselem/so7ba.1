@@ -2,9 +2,10 @@
    SO7BA preferences - theme + language, remembered per member
    ============================================================ */
 (function () {
-  var THEMES = ["light", "dark", "night"];
+  var THEMES = ["daylight", "obsidian", "midnight"];
+  var ALIAS = { light: "daylight", dark: "obsidian", night: "midnight", daylight: "daylight", obsidian: "obsidian", midnight: "midnight" };
   var LANGS = ["ar", "en"];
-  var META = { light: "#f4efe6", dark: "#2a231c", night: "#0e0b08" };
+  var META = { daylight: "#f4efe6", obsidian: "#2a231c", midnight: "#0e0b08" };
   var AR = /[\u0600-\u06FF]/;
   var EN = window.SO7BA_EN || {};
   var lang = "ar";
@@ -86,7 +87,7 @@
 
   /* ---------- theme ---------- */
   function applyTheme(t, persist) {
-    if (THEMES.indexOf(t) < 0) t = "dark";
+    t = ALIAS[t] || "obsidian";
     theme = t;
     document.documentElement.setAttribute("data-theme", t);
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -256,7 +257,7 @@
       var next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
       applyTheme(next, true);
       var use = cycle.querySelector("use");
-      if (use) use.setAttribute("href", next === "light" ? "#sun" : next === "dark" ? "#moon" : "#moonstar");
+      if (use) use.setAttribute("href", next === "daylight" ? "#sun" : next === "obsidian" ? "#moon" : "#moonstar");
     });
     var toggle = document.getElementById("lang-toggle");
     if (toggle) toggle.addEventListener("click", function () {

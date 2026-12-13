@@ -279,3 +279,79 @@ commit;
 
 
 
+
+/* ---- build .9: ops tables (idempotent) ---- */
+create table if not exists public.so7ba_rewards (
+  id uuid primary key default gen_random_uuid(),
+  member_id text not null, title text not null default '',
+  points int not null default 0, note text default '',
+  created_at timestamptz not null default now()
+);
+create table if not exists public.so7ba_duels (
+  id uuid primary key default gen_random_uuid(),
+  a_id text not null, b_id text not null, score int not null default 0,
+  work_date date not null default current_date,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.so7ba_finances (
+  id uuid primary key default gen_random_uuid(),
+  amount numeric not null default 0, kind text not null default 'income',
+  created_by text, created_at timestamptz not null default now()
+);
+create table if not exists public.so7ba_store_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  member_id text not null, item text not null default '',
+  cost int not null default 0, created_at timestamptz not null default now()
+);
+create table if not exists public.so7ba_decisions (
+  id uuid primary key default gen_random_uuid(),
+  text text not null default '', decided_by text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.so7ba_team_tasks (
+  id uuid primary key default gen_random_uuid(),
+  text text not null default '', owner_id text, done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.so7ba_pulse_events (
+  id uuid primary key default gen_random_uuid(),
+  text text not null default '', actor_id text,
+  created_at timestamptz not null default now()
+);
+alter table public.so7ba_members add column if not exists streak_count int not null default 0;
+alter table public.so7ba_members add column if not exists freeze_shields int not null default 0;
+alter table public.so7ba_members add column if not exists xp int not null default 0;
+alter table public.so7ba_members add column if not exists level int not null default 1;
+alter table public.so7ba_members add column if not exists flair_color text default '';
+alter table public.so7ba_members add column if not exists partner_status text default 'working';
+alter table public.so7ba_rewards enable row level security;
+alter table public.so7ba_duels enable row level security;
+alter table public.so7ba_finances enable row level security;
+alter table public.so7ba_store_redemptions enable row level security;
+alter table public.so7ba_decisions enable row level security;
+alter table public.so7ba_team_tasks enable row level security;
+alter table public.so7ba_pulse_events enable row level security;
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename='so7ba_rewards' and policyname='so7ba_rewards_team') then
+    create policy so7ba_rewards_team on public.so7ba_rewards for all to authenticated using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename='so7ba_duels' and policyname='so7ba_duels_team') then
+    create policy so7ba_duels_team on public.so7ba_duels for all to authenticated using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename='so7ba_finances' and policyname='so7ba_finances_team') then
+    create policy so7ba_finances_team on public.so7ba_finances for all to authenticated using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename='so7ba_store_redemptions' and policyname='so7ba_store_team') then
+    create policy so7ba_store_team on public.so7ba_store_redemptions for all to authenticated using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename='so7ba_decisions' and policyname='so7ba_decisions_team') then
+    create policy so7ba_decisions_team on public.so7ba_decisions for all to authenticated using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename='so7ba_team_tasks' and policyname='so7ba_team_tasks_team') then
+    create policy so7ba_team_tasks_team on public.so7ba_team_tasks for all to authenticated using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename='so7ba_pulse_events' and policyname='so7ba_pulse_team') then
+    create policy so7ba_pulse_team on public.so7ba_pulse_events for all to authenticated using (true) with check (true);
+  end if;
+end $$;

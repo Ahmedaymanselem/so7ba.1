@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#2a231c">
   <script>
     (function(){
-      var t="dark", l="ar";
-      try{ t=localStorage.getItem("so7ba.theme")||"dark"; l=localStorage.getItem("so7ba.lang")||"ar"; }catch(e){}
-      if(["light","dark","night"].indexOf(t)<0) t="dark";
+      var t="obsidian", l="ar";
+      try{ t=localStorage.getItem("so7ba.theme")||"obsidian"; l=localStorage.getItem("so7ba.lang")||"ar"; }catch(e){}
+      var alias={light:"daylight",dark:"obsidian",night:"midnight"}; t=alias[t]||t;
+      if(["daylight","obsidian","midnight"].indexOf(t)<0) t="obsidian";
       if(["ar","en"].indexOf(l)<0) l="ar";
       var h=document.documentElement;
       h.setAttribute("data-theme",t); h.setAttribute("lang",l); h.setAttribute("dir",l==="en"?"ltr":"rtl");
@@ -42,9 +43,11 @@
   <script src="./splash.js" defer></script>
   <script src="./dashboard.js" defer></script>
   <script src="./team-records.js" defer></script>
+  <script src="./ops.js" defer></script>
 </head>
 <body class="locked">
   <div class="vault" id="vault" aria-hidden="true">
+    <canvas class="vault-canvas" aria-hidden="true"></canvas>
     <div class="vault-inner">
       <div class="vault-greet" id="vault-greet">أهلًا بيك</div>
       <div class="vault-dial">
@@ -118,6 +121,7 @@
         <a href="#performance" data-nav="performance" title="الأداء"><svg><use href="#chart"/></svg><span class="nav-label">الأداء</span></a>
         <a href="#dashboard" data-nav="dashboard" title="لوحة التحكم"><svg><use href="#chart"/></svg><span class="nav-label">لوحة التحكم</span></a>
         <a href="#team" data-nav="team" title="الفريق والمكافآت"><svg><use href="#trophy"/></svg><span class="nav-label">الفريق</span></a>
+        <a href="#ops" data-nav="ops" title="غرفة العمليات"><svg><use href="#target-icon"/></svg><span class="nav-label">العمليات</span></a>
       </nav>
       <div class="topbar-actions">
         <span class="live-chip"><i></i>مباشر</span>
@@ -126,9 +130,9 @@
         <span class="account" id="account-chip"><b id="account-name"></b></span>
         <button id="logout" type="button" class="button quiet">خروج</button>
         <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-          <button type="button" data-theme-set="light" aria-pressed="false" title="نهاري"><svg><use href="#sun"/></svg><span class="label-full">نهاري</span></button>
-          <button type="button" data-theme-set="dark" aria-pressed="true" title="داكن"><svg><use href="#moon"/></svg><span class="label-full">داكن</span></button>
-          <button type="button" data-theme-set="night" aria-pressed="false" title="ليلي"><svg><use href="#moonstar"/></svg><span class="label-full">ليلي</span></button>
+          <button type="button" data-theme-set="daylight" aria-pressed="false" title="نهاري"><svg><use href="#sun"/></svg><span class="label-full">نهاري</span></button>
+          <button type="button" data-theme-set="obsidian" aria-pressed="true" title="داكن"><svg><use href="#moon"/></svg><span class="label-full">داكن</span></button>
+          <button type="button" data-theme-set="midnight" aria-pressed="false" title="ليلي"><svg><use href="#moonstar"/></svg><span class="label-full">ليلي</span></button>
         </div>
         <div class="pref-group lang" role="group" aria-label="اللغة" data-pref-lang>
           <button type="button" data-lang-set="ar" aria-pressed="true">ع</button>
@@ -164,13 +168,14 @@
       <a href="#performance" data-nav="performance" title="الأداء"><svg><use href="#chart"/></svg><span class="nav-label">الأداء</span></a>
       <a href="#dashboard" data-nav="dashboard" title="لوحة التحكم"><svg><use href="#chart"/></svg><span class="nav-label">لوحة التحكم</span></a>
       <a href="#team" data-nav="team" title="الفريق والمكافآت"><svg><use href="#trophy"/></svg><span class="nav-label">الفريق</span></a>
+      <a href="#ops" data-nav="ops" title="غرفة العمليات"><svg><use href="#target-icon"/></svg>العمليات</a>
     </nav>
     <div class="menu-block">
       <h3>المظهر</h3>
       <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-        <button type="button" data-theme-set="light" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
-        <button type="button" data-theme-set="dark" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
-        <button type="button" data-theme-set="night" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
+        <button type="button" data-theme-set="daylight" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
+        <button type="button" data-theme-set="obsidian" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
+        <button type="button" data-theme-set="midnight" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
       </div>
     </div>
     <div class="menu-block">
@@ -192,9 +197,9 @@
   <section id="auth" class="auth-shell" aria-labelledby="auth-title">
       <div class="auth-prefs">
         <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-          <button type="button" data-theme-set="light" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
-          <button type="button" data-theme-set="dark" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
-          <button type="button" data-theme-set="night" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
+          <button type="button" data-theme-set="daylight" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
+          <button type="button" data-theme-set="obsidian" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
+          <button type="button" data-theme-set="midnight" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
         </div>
         <div class="pref-group lang" role="group" aria-label="اللغة" data-pref-lang>
           <button type="button" data-lang-set="ar" aria-pressed="true">عربي</button>
@@ -547,6 +552,18 @@
       <div id="team-board" class="trec-grid"></div>
     </section>
 
+    <section id="ops" class="view" aria-labelledby="ops-title" tabindex="-1">
+      <div class="dash-head">
+        <div>
+          <p class="card-kicker">نظام تشغيل الفريق الداخلي</p>
+          <h1 id="ops-title">غرفة العمليات</h1>
+          <p class="muted small">سلاسل، سباقات، مكافآت، ومصرف داخلي — كل حاجة للفريق بس، على نفس بيانات الشغل الحية.</p>
+        </div>
+      </div>
+      <p class="muted small" id="ops-note" hidden>بعض الحاجات بتتحفظ على جهازك ده دلوقتي — شغّل supabase/schema.sql المحدّث علشان تتزامن مع الفريق كله.</p>
+      <div id="ops-board"></div>
+    </section>
+
     <section id="mazen-approve-card" class="card">
       <div class="section-heading"><span class="section-icon"><svg><use href="#shield"/></svg></span><div><h2>اعتماد مازن للإرسال</h2><p>إرسال سيمو وأحمد لا يُحتسب في الهدف إلا بعد اعتماد مازن.</p></div></div>
       <ol id="mazen-queue" class="work-list" style="list-style:none;margin:0;padding:0"></ol>
@@ -570,6 +587,7 @@
     <a href="#performance" data-nav="performance"><svg><use href="#chart"/></svg><span>الأداء</span></a>
     <a href="#dashboard" data-nav="dashboard"><svg><use href="#chart"/></svg><span>لوحة التحكم</span></a>
     <a href="#team" data-nav="team"><svg><use href="#trophy"/></svg><span>الفريق</span></a>
+    <a href="#ops" data-nav="ops"><svg><use href="#target-icon"/></svg><span>العمليات</span></a>
   </nav>
 
   <dialog id="paste-dialog" aria-labelledby="paste-title">
@@ -619,9 +637,9 @@
       <div class="settings-row">
         <div><h3>المظهر</h3><p>نهاري، داكن، أو ليلي.</p></div>
         <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-          <button type="button" data-theme-set="light" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
-          <button type="button" data-theme-set="dark" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
-          <button type="button" data-theme-set="night" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
+          <button type="button" data-theme-set="daylight" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
+          <button type="button" data-theme-set="obsidian" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
+          <button type="button" data-theme-set="midnight" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
         </div>
       </div>
       <div class="settings-row">
@@ -782,6 +800,11 @@
       <p class="proof-note" id="proof-state">من غير إثبات الرسالة بتتحسب عادي، بس بتظهر «من غير إثبات» على كارت الفريق.</p>
     </div>
     <div class="dialog-actions"><button id="proof-save" class="button primary" type="button">حفظ الإثبات</button><button class="button outline" type="button" data-close>خلاص، من غير إثبات</button></div>
+  </dialog>
+  <dialog id="ops-palette" class="wide-dialog" aria-labelledby="ops-palette-title">
+    <div class="dialog-heading"><h2 id="ops-palette-title">بحث سريع</h2><button type="button" class="icon-button" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+    <label class="field">اكتب وسننقلك فورًا<input id="ops-palette-input" type="search" autocomplete="off" placeholder="عميل، مهمة، صفحة…"></label>
+    <div id="ops-palette-results" class="ops-pal-list"></div>
   </dialog>
   <div id="nudge" class="nudge" hidden role="status" aria-live="polite"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
