@@ -1,19 +1,19 @@
 "use strict";
 
-const cacheName = "so7ba-v10-clean";
+const cacheName = "so7ba-v11-final";
 const precache = [
-  "./index.html", "./styles.css", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
+  "./index.html", "./styles.css", "./v11.css", "./version.js", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
   "./splash.js", "./dashboard.js", "./team-records.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js",
   "./supabase-config.js", "./vendor/supabase.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
-  "./assets/arabic-regular.woff", "./assets/arabic-bold.woff",
   "./assets/unlock.mp3", "./assets/win.mp3"
 ];
 const lazyAssets = ["./vendor/xlsx.full.min.js"];
 const staticUrls = new Set([...precache, ...lazyAssets].map(file => new URL(file, self.registration.scope).href));
-/* Core shell: always network-first (fresh on every load), cache only as offline fallback. */
-const shellFiles = ["./index.html", "./styles.css", "./app.js", "./app2.js", "./crm.js", "./team-records.js", "./version.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js", "./dashboard.js", "./motion.js", "./splash.js", "./core.js", "./import.js", "./team.js"];
-const shellUrls = new Set(shellFiles.map(file => new URL(file, self.registration.scope).href));
+/* shellUrlSet defined after shellFiles below */
+/* Core shell: Stale-While-Revalidate (navigate stays network-first below). */
+const shellFiles = ["./index.html", "./styles.css", "./v11.css", "./app.js", "./app2.js", "./crm.js", "./team-records.js", "./version.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js", "./dashboard.js", "./motion.js", "./splash.js", "./core.js", "./import.js", "./team.js"];
+const shellUrlSet = new Set(shellFiles.map(file => new URL(file, self.registration.scope).href));
 
 
 /* push from the site: named, personal, at most three a day */
@@ -80,19 +80,18 @@ self.addEventListener("fetch", event => {
     return;
   }
   if (!staticUrls.has(request.url) && request.destination !== "image") return;
-  if (shellUrls.has(request.url)) {
-    /* core shell files: network-first, cache is only the offline fallback */
+  if (shellUrlSet.has(request.url)) {
+    /* core shell files: Stale-While-Revalidate */
     event.respondWith((async () => {
       const cache = await caches.open(cacheName);
-      try {
-        const response = await fetch(request, { cache: "no-store" });
-        if (response && response.ok) await cache.put(request, response.clone());
-        return response;
-      } catch (error) {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        throw error;
-      }
+      const cached = await cache.match(request);
+      const network = fetch(request).then(response => { if (response && response.ok) cache.put(request, response.clone()); return response; }).catch(() => null);
+      if (cached) { event.waitUntil(network); return cached; }
+      const response = await network;
+      if (response) return response;
+      const fallback = await cache.match(request);
+      if (fallback) return fallback;
+      throw new Error("offline");
     })());
     return;
   }

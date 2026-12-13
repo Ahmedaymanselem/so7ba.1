@@ -192,7 +192,7 @@ async function connectSession(session) {
       for (const event of ["INSERT","UPDATE"]) channel.on("postgres_changes", { event, schema: "public", table }, refreshSoon);
     }
     liveChannel = channel.subscribe(status => { if (status === "SUBSCRIBED") refreshSoon(); });
-    poll = setInterval(refreshSoon, 25000);
+    poll = setInterval(refreshSoon, 180000);
   } catch (error) {
     if (version !== authVersion) return;
     console.error("session", error);
@@ -536,7 +536,9 @@ function renderClients() {
   byId("client-list").replaceChildren(...result.slice(listPage * pageSize, (listPage + 1) * pageSize).map(clientRow));
   byId("table-wrapper").hidden = !result.length;
   byId("client-empty").hidden = !!result.length;
-  byId("empty-text").textContent = state.clients.length ? "مفيش عملاء مطابقين للبحث أو الفلتر." : "ارفع ملف العملاء أو الصق القائمة عشان تبدأ.";
+  byId("empty-text").textContent = state.clients.length ? "مفيش عميل بالاسم ده" : "ارفع ملف العملاء أو الصق القائمة عشان تبدأ.";
+  const clearBtn = byId("clear-search");
+  if (clearBtn) clearBtn.hidden = !(state.clients.length && (byId("search-input").value.trim() || byId("status-filter").value !== "all"));
   byId("page-label").textContent = `${listPage + 1} / ${pages} · ${result.length} عميل`;
   byId("page-prev").disabled = listPage === 0;
   byId("page-next").disabled = listPage + 1 >= pages;
@@ -1021,6 +1023,12 @@ function init() {
   for (const id of ["search-input", "status-filter"]) {
     byId(id).addEventListener("input", () => { listPage = 0; renderClients(); });
   }
+  byId("clear-search")?.addEventListener("click", () => {
+    byId("search-input").value = "";
+    byId("status-filter").value = "all";
+    listPage = 0;
+    renderClients();
+  });
   byId("page-prev").addEventListener("click", () => { listPage--; renderClients(); });
   byId("page-next").addEventListener("click", () => { listPage++; renderClients(); });
 

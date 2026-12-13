@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2a231c">
+  <meta name="theme-color" content="#F4F6F9">
   <script>
     (function(){
-      var APP_VER = "2026-12-13.10";
+      var APP_VER = "2026-12-13.11";
       try {
         if (localStorage.getItem('so7ba_ver') !== APP_VER) {
           if (window.caches) { caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k); }); }); }
@@ -19,10 +19,10 @@
   </script>
   <script>
     (function(){
-      var t="obsidian", l="ar";
-      try{ t=localStorage.getItem("so7ba.theme")||"obsidian"; l=localStorage.getItem("so7ba.lang")||"ar"; }catch(e){}
+      var t="daylight", l="ar";
+      try{ t=localStorage.getItem("so7ba.theme")||"daylight"; l=localStorage.getItem("so7ba.lang")||"ar"; }catch(e){}
       var alias={light:"daylight",dark:"obsidian",night:"midnight"}; t=alias[t]||t;
-      if(["daylight","obsidian","midnight"].indexOf(t)<0) t="obsidian";
+      if(["daylight","obsidian","midnight"].indexOf(t)<0) t="daylight";
       if(["ar","en"].indexOf(l)<0) l="ar";
       var h=document.documentElement;
       h.setAttribute("data-theme",t); h.setAttribute("lang",l); h.setAttribute("dir",l==="en"?"ltr":"rtl");
@@ -38,7 +38,14 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./v11.css">
+  <script>
+    (function(){ try { if (localStorage.getItem("so7ba.lang") === "en") { var s = document.createElement("script"); s.src = "./i18n-en.js"; s.defer = true; document.head.appendChild(s); } } catch (e) {} })();
+  </script>
   <script src="./version.js" defer></script>
   <script src="./vendor/supabase.js" defer></script>
   <script src="./supabase-config.js" defer></script>
@@ -46,7 +53,6 @@
   <script src="./sound.js" defer></script>
   <script src="./motion.js" defer></script>
   <script src="./import.js" defer></script>
-  <script src="./i18n-en.js" defer></script>
   <script src="./prefs.js" defer></script>
   <script src="./app.js" defer></script>
   <script src="./team.js" defer></script>
@@ -145,15 +151,15 @@
         <span class="account" id="account-chip"><b id="account-name"></b></span>
         <button id="logout" type="button" class="button quiet">خروج</button>
         <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-          <button type="button" data-theme-set="daylight" aria-pressed="false" title="نهاري"><svg><use href="#sun"/></svg><span class="label-full">نهاري</span></button>
-          <button type="button" data-theme-set="obsidian" aria-pressed="true" title="داكن"><svg><use href="#moon"/></svg><span class="label-full">داكن</span></button>
+          <button type="button" data-theme-set="daylight" aria-pressed="true" title="نهاري"><svg><use href="#sun"/></svg><span class="label-full">نهاري</span></button>
+          <button type="button" data-theme-set="obsidian" aria-pressed="false" title="داكن"><svg><use href="#moon"/></svg><span class="label-full">داكن</span></button>
           <button type="button" data-theme-set="midnight" aria-pressed="false" title="ليلي"><svg><use href="#moonstar"/></svg><span class="label-full">ليلي</span></button>
         </div>
         <div class="pref-group lang" role="group" aria-label="اللغة" data-pref-lang>
           <button type="button" data-lang-set="ar" aria-pressed="true">ع</button>
           <button type="button" data-lang-set="en" aria-pressed="false">EN</button>
         </div>
-        <button type="button" id="theme-cycle" class="icon-button only-phone" aria-label="المظهر" title="المظهر"><svg><use href="#moon"/></svg></button>
+        <button type="button" id="theme-cycle" class="icon-button only-phone" aria-label="المظهر" title="المظهر"><svg><use href="#sun"/></svg></button>
         <button type="button" id="lang-toggle" class="icon-button only-phone" aria-label="اللغة" title="اللغة"><b>EN</b></button>
         <button type="button" id="sound-toggle" class="icon-button" aria-label="الصوت" title="الصوت" aria-pressed="true"><svg><use href="#sound-on"/></svg></button>
         <button type="button" id="settings-open" class="icon-button" aria-label="الإعدادات" title="الإعدادات"><svg><use href="#settings"/></svg></button>
@@ -188,8 +194,8 @@
     <div class="menu-block">
       <h3>المظهر</h3>
       <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-        <button type="button" data-theme-set="daylight" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
-        <button type="button" data-theme-set="obsidian" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
+        <button type="button" data-theme-set="daylight" aria-pressed="true"><svg><use href="#sun"/></svg>نهاري</button>
+        <button type="button" data-theme-set="obsidian" aria-pressed="false"><svg><use href="#moon"/></svg>داكن</button>
         <button type="button" data-theme-set="midnight" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
       </div>
     </div>
@@ -212,8 +218,8 @@
   <section id="auth" class="auth-shell" aria-labelledby="auth-title">
       <div class="auth-prefs">
         <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-          <button type="button" data-theme-set="daylight" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
-          <button type="button" data-theme-set="obsidian" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
+          <button type="button" data-theme-set="daylight" aria-pressed="true"><svg><use href="#sun"/></svg>نهاري</button>
+          <button type="button" data-theme-set="obsidian" aria-pressed="false"><svg><use href="#moon"/></svg>داكن</button>
           <button type="button" data-theme-set="midnight" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
         </div>
         <div class="pref-group lang" role="group" aria-label="اللغة" data-pref-lang>
@@ -410,6 +416,7 @@
         <h3>القائمة فاضية</h3>
         <p id="empty-text">ارفع ملف العملاء أو الصق القائمة عشان تبدأ.</p>
         <button type="button" class="button primary" id="empty-import">استيراد قائمة</button>
+        <button type="button" class="button outline" id="clear-search" hidden>مسح البحث</button>
       </div>
 
       <section id="review" class="review" hidden>
@@ -654,8 +661,8 @@
       <div class="settings-row">
         <div><h3>المظهر</h3><p>نهاري، داكن، أو ليلي.</p></div>
         <div class="pref-group theme" role="group" aria-label="المظهر" data-pref-theme>
-          <button type="button" data-theme-set="daylight" aria-pressed="false"><svg><use href="#sun"/></svg>نهاري</button>
-          <button type="button" data-theme-set="obsidian" aria-pressed="true"><svg><use href="#moon"/></svg>داكن</button>
+          <button type="button" data-theme-set="daylight" aria-pressed="true"><svg><use href="#sun"/></svg>نهاري</button>
+          <button type="button" data-theme-set="obsidian" aria-pressed="false"><svg><use href="#moon"/></svg>داكن</button>
           <button type="button" data-theme-set="midnight" aria-pressed="false"><svg><use href="#moonstar"/></svg>ليلي</button>
         </div>
       </div>

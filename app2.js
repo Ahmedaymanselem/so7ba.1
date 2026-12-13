@@ -12,7 +12,7 @@
   const WINDOW_TABLE = "so7ba_week_window";
   const CLAIMS_TABLE = "so7ba_client_claims";
   const PROOFS_TABLE = "so7ba_send_proofs";
-  const FOLLOWUP_AFTER_DAYS = 3;
+  const FOLLOWUP_AFTER_MS = 72 * 3600 * 1000;
   const KINDS = { clients: "عملاء", frontend: "فرونت إند", backend: "باك إند", other: "تاني" };
   const STATUS_NAMES = { new: "لسه", sent: "اتبعتله", replied: "رد", followup: "متابعة" };
   const CHANNEL_PRESETS = [
@@ -123,7 +123,7 @@
     return "other";
   }
   async function saveMemberTarget(id, amount) {
-    if (!canEditTargets()) { notify("وقت تعديل التارجت مقفول دلوقتي."); return false; }
+    if (!canEditTargets(id)) { notify("وقت تعديل التارجت مقفول دلوقتي."); return false; }
     const week = state.week;
     const value = Math.max(0, Math.min(1000000, Math.round(Number(amount) || 0)));
     const kind = roleKind(memberName(id));
@@ -784,8 +784,15 @@
       ? `مفتوح للتعديل · بيقفل ${DOW_NAMES[cfg.close_dow]} ${hourText(cfg.close_hour)} · فاضل ${left}`
       : `مقفول · بيفتح ${DOW_NAMES[cfg.open_dow]} ${hourText(cfg.open_hour)} · فاضل ${left}`;
   }
-  function canEditTargets() {
-    return Boolean(memberId) && canManage(memberId) && windowInfo().open;
+  function first24hOfWeek() {
+    const now = cairoClock();
+    const rel = ((now.dow - 5 + 7) % 7) * 1440 + now.minutes;
+    return rel < 1440;
+  }
+  function canEditTargets(id) {
+    if (!memberId || !canManage(memberId)) return false;
+    if (id && !weeklyTarget(id)) return true;
+    return windowInfo().open || first24hOfWeek();
   }
   function renderTargetsWindow() {
     const note = document.getElementById("targets-window");
@@ -976,17 +983,33 @@
     const today = businessDate().split("-").map(Number);
     return Math.max(0, Math.round((Date.UTC(today[0], today[1] - 1, today[2]) - Date.UTC(y, m - 1, d)) / 86400000));
   }
+  function lastSentAt(clientId) {
+    const rows = (state.work || []).filter(work => work.client_id && String(work.client_id) === String(clientId) && work.kind === "outreach");
+    let max = 0;
+    for (const work of rows) {
+      const raw = work.sent_at || work.created_at || work.work_date || "";
+      let t = raw ? Date.parse(raw) : NaN;
+      if (isNaN(t) && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        const [y, m, d] = raw.split("-").map(Number);
+        t = Date.UTC(y, m - 1, d, 3, 0, 0);
+      }
+      if (t > max) max = t;
+    }
+    return max;
+  }
   function statusOf(client) {
     if (!client) return "new";
     if (client.status === "sent") {
-      const days = daysSince(lastSentDate(client.id));
-      if (days > FOLLOWUP_AFTER_DAYS) return "followup";
+      const sentAt = lastSentAt(client.id);
+      if (sentAt && Date.now() - sentAt >= FOLLOWUP_AFTER_MS) return "followup";
     }
     return client.status;
   }
-  function followupDays(client) {
-    if (statusOf(client) !== "followup") return 0;
-    return daysSince(lastSentDate(client.id));
+  function followupDays(input) {
+    const client = input && typeof input === "object" ? input : (state.clients || []).find(item => String(item.id) === String(input));
+    if (!client || statusOf(client) !== "followup") return 0;
+    const sentAt = lastSentAt(client.id);
+    return sentAt ? Math.floor((Date.now() - sentAt) / 86400000) : 0;
   }
   function clientRoutes(client) {
     const routes = [];
@@ -1283,7 +1306,7 @@
         <div class="team-meta"><b>${target ? `${done}/${target}` : `${done}`}</b><span class="chip ${info.tone}">${info.text}</span></div>`;
       const editor = document.createElement("div");
       editor.className = "target-inline";
-      if (canEditTargets()) {
+      if (canEditTargets(member.id)) {
         const label = document.createElement("span");
         label.textContent = "تارجت الأسبوع";
         const input = document.createElement("input");

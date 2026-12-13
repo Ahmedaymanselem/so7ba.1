@@ -1,8 +1,20 @@
-/* build v10 — 5.5s cinematic vault intro: Canvas particles + metallic dial (CSS) + unlock sound */
+/* build v11 — 4.5s vault intro, once per session */
 (() => {
   if (window.__so7baIntro) return;
   window.__so7baIntro = true;
-  const TOTAL = 5500;
+  try {
+    if (sessionStorage.getItem("so7ba_intro_seen")) {
+      const v = document.querySelector(".vault") || document.getElementById("vault");
+      if (v) v.remove();
+      window.so7baVault = window.so7baVault || {};
+      window.so7baVault.setGreeting = function () {};
+      window.so7baVault.clear = function () {};
+      window.so7baVault._reveal = function () {};
+      return;
+    }
+    sessionStorage.setItem("so7ba_intro_seen", "1");
+  } catch (e) {}
+  const TOTAL = 4500;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function pickVault(){ return document.querySelector(".vault") || document.getElementById("vault"); }

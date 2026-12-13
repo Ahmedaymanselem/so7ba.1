@@ -1,0 +1,51 @@
+/* SO7BA v11 - Bright CRM Bento. Loaded after styles.css; dark themes untouched. */
+:root[data-theme="daylight"],:root[data-theme="light"]{
+  color-scheme:light;
+  --base:#F4F6F9; --paper:#0F172A; --pure:#FFFFFF;
+  --ink:#0F172A; --ink2:#1E293B; --muted:#475569; --faint:#64748B;
+  --glass:#FFFFFF; --glass2:#FFFFFF; --glass-strong:#FFFFFF;
+  --edge:rgba(15,23,42,.10); --edge2:rgba(15,23,42,.06); --edge3:rgba(15,23,42,.06);
+  --mint:#10B981; --mint-2:#0F6B4E; --mint-deep:#0F6B4E; --mint-ink:#FFFFFF;
+  --good:#10B981; --t1:#0F6B4E; --t2:#0F172A; --t3:#10B981; --t4:#34D399;
+  --mint-soft:rgba(16,185,129,.12); --mint-line:rgba(15,107,78,.35);
+  --bar1:#FFFFFF; --bar2:#F8FAFC; --scrim:#F4F6F9;
+  --scene:linear-gradient(180deg,#F4F6F9,#FFFFFF);
+  --vault-bg:linear-gradient(180deg,#F4F6F9,#FFFFFF);
+  --shadow:0 12px 32px -20px rgba(15,23,42,.22); --shadow-soft:0 8px 22px -16px rgba(15,23,42,.16);
+  --accent-grad:linear-gradient(150deg,#0F6B4E,#10B981); --accent-grad-hover:linear-gradient(150deg,#0D5C43,#0E9A6C); --on-accent:#FFFFFF;
+}
+body{font-family:"Cairo","Plus Jakarta Sans",system-ui,sans-serif}
+html[lang="en"] body{font-family:"Plus Jakarta Sans","Cairo",system-ui,sans-serif}
+:root[data-theme="daylight"] body,:root[data-theme="light"] body{background:#F4F6F9!important}
+:root[data-theme="daylight"] .card,:root[data-theme="light"] .card{background:#FFFFFF;border:1px solid rgba(15,23,42,.06);border-radius:20px;box-shadow:0 10px 28px -20px rgba(15,23,42,.18)}
+:root[data-theme="daylight"] .card-kicker,:root[data-theme="light"] .card-kicker{color:#6366F1}
+:root[data-theme="daylight"] .topbar,:root[data-theme="light"] .topbar{background:#FFFFFF;border-bottom:1px solid rgba(15,23,42,.06)}
+:root[data-theme="daylight"] .m-header,:root[data-theme="light"] .m-header{background:#FFFFFF;border-bottom:1px solid rgba(15,23,42,.06)}
+:root[data-theme="daylight"] .auth-card,:root[data-theme="light"] .auth-card{background:#FFFFFF;border:1px solid rgba(15,23,42,.06);border-radius:20px}
+:root[data-theme="daylight"] .auth-help a,:root[data-theme="light"] .auth-help a{color:#6366F1;white-space:nowrap;font-size:clamp(12px,3.4vw,14px)}
+:root[data-theme="daylight"] .link-button,:root[data-theme="light"] .link-button{color:#6366F1}
+:root[data-theme="daylight"] select,:root[data-theme="light"] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23475569' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root[data-theme="daylight"] option,:root[data-theme="light"] option{background:#FFFFFF;color:#0F172A}
+.button.outline{background:#E2E8F0;border:1px solid rgba(15,23,42,.08);color:#0F172A}
+.button.outline:hover{background:#CBD5E1}
+.brand-mark,.brand-logo{flex:none}
+.brand-logo{object-fit:contain}
+.vault{position:fixed!important;inset:0;height:100dvh;z-index:9999!important}
+.vault-skip{right:16px;left:auto;top:16px;bottom:auto}
+#settings-dialog{padding:16px}
+.menu-dialog{padding:16px}
+.trec-grid .trec-card,.ops-grid .ops-card{animation:fade-up .55s cubic-bezier(.22,1,.36,1) both}
+.trec-grid .trec-card:nth-child(2),.ops-grid .ops-card:nth-child(2){animation-delay:.06s}
+.trec-grid .trec-card:nth-child(3),.ops-grid .ops-card:nth-child(3){animation-delay:.12s}
+.trec-grid .trec-card:nth-child(4),.ops-grid .ops-card:nth-child(4){animation-delay:.18s}
+@media (max-width:900px){
+  dialog{height:100dvh;max-height:100dvh;width:100%!important;max-width:100%!important;margin:0!important;border-radius:0!important}
+  dialog .dialog-heading{position:sticky;top:0;z-index:3;background:inherit;padding-bottom:10px}
+  #settings-dialog .settings-block{padding:12px 0}
+  #settings-dialog .settings-block>h3{cursor:pointer}
+  #settings-dialog .settings-block:not(.open)>*:not(h3){display:none}
+  .compose-achievements .ach-body{display:none}
+  .compose-achievements.open .ach-body{display:block}
+  .targets-editor{max-height:none;overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){.trec-grid .trec-card,.ops-grid .ops-card{animation:none!important}}

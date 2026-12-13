@@ -5,11 +5,11 @@
   var THEMES = ["daylight", "obsidian", "midnight"];
   var ALIAS = { light: "daylight", dark: "obsidian", night: "midnight", daylight: "daylight", obsidian: "obsidian", midnight: "midnight" };
   var LANGS = ["ar", "en"];
-  var META = { daylight: "#f4efe6", obsidian: "#2a231c", midnight: "#0e0b08" };
+  var META = { daylight: "#F4F6F9", obsidian: "#2a231c", midnight: "#0e0b08" };
   var AR = /[\u0600-\u06FF]/;
   var EN = window.SO7BA_EN || {};
   var lang = "ar";
-  var theme = "dark";
+  var theme = "daylight";
   var memberKey = null;
   var textOrigin = new WeakMap();
   var attrOrigin = new WeakMap();
@@ -87,7 +87,7 @@
 
   /* ---------- theme ---------- */
   function applyTheme(t, persist) {
-    t = ALIAS[t] || "obsidian";
+    t = ALIAS[t] || "daylight";
     theme = t;
     document.documentElement.setAttribute("data-theme", t);
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -105,13 +105,8 @@
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
   function fragPass(text) {
-    var out = text;
-    Object.keys(FRAG).sort(function (a, b) { return b.length - a.length; }).forEach(function (ar) {
-      if (out.indexOf(ar) < 0) return;
-      var re = new RegExp("(^|[^\u0600-\u06FF])" + escapeRe(ar) + "(?![\u0600-\u06FF])", "g");
-      out = out.replace(re, function (m, pre) { return pre + FRAG[ar]; });
-    });
-    return out;
+    /* v11: sentence-level ONLY. Fragment substitution caused mixed AR/EN strings. */
+    return text;
   }
 
   function segment(text) {
@@ -231,7 +226,7 @@
   function useMember(id) {
     if (!id || id === memberKey) return;
     memberKey = id;
-    var t = read("so7ba.theme:" + id, null) || read("so7ba.theme", "dark");
+    var t = read("so7ba.theme:" + id, null) || read("so7ba.theme", "daylight");
     var l = read("so7ba.lang:" + id, null) || read("so7ba.lang", "ar");
     applyTheme(t, false);
     applyLang(l, false);
@@ -273,7 +268,7 @@
     translateAll();
   }
 
-  theme = read("so7ba.theme", "dark");
+  theme = read("so7ba.theme", "daylight");
   lang = read("so7ba.lang", "ar");
   applyTheme(theme, false);
   applyLang(lang, false);
