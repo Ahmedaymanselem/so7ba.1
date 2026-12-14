@@ -66,7 +66,7 @@
 :root[data-theme="daylight"],:root[data-theme="light"]{
   color-scheme:light;
   --base:#f4efe6; --paper:#241c14; --pure:#1b140e;
-  --ink:#241c14; --ink2:#42342a; --muted:#6d5d4b; --faint:#8a7a66;
+  --ink:#241c14; --ink2:#42342a; --muted:#6d5d4b; --faint:#6b5a4c;
   --glass:rgba(255,255,255,.78); --glass2:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.95);
   --edge:rgba(36,28,20,.18); --edge2:rgba(36,28,20,.13); --edge3:rgba(36,28,20,.08);
   --mint:#0f8f7d; --mint-2:#0c7d6c; --mint-deep:#0a5d51; --mint-ink:#ffffff;
