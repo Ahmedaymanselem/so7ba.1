@@ -28,3 +28,61 @@ body[lang="en"] { direction: ltr; }
 .nudge { display: block; margin-top: .5rem; font-size: .875rem; color: #555; }
 @media (max-width: 640px) { .bento-grid { grid-template-columns: 1fr; } .glass-card { padding: .75rem; } }
 @media (min-width: 761px) { .bento-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ===== hotfix 2026-12-15.2 — layout/RTL/vault corrections (must stay last) ===== */
+html, body { overflow-x: clip; }
+*, *::before, *::after { overflow-x: visible; }
+
+/* Vault intro: single fullscreen owner (phase3.js Three.js) */
+.vault, #vault {
+  position: fixed !important; inset: 0 !important;
+  width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+  z-index: 9999 !important; display: grid !important; place-items: center;
+  overflow: hidden !important; background: #0b0f14;
+}
+.vault-canvas { position: absolute !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; display: block !important; }
+.vault-inner { position: relative; z-index: 2; pointer-events: none; }
+.vault-skip {
+  position: absolute !important; top: calc(14px + env(safe-area-inset-top)) !important;
+  inset-inline-end: 16px !important; bottom: auto !important; left: auto !important;
+  transform: none !important; z-index: 5 !important; margin: 0 !important;
+}
+.vault.done { opacity: 0; transition: opacity .6s ease; pointer-events: none !important; }
+
+/* Auth topbar prefs: normal flow — never overlap the auth card / subtitle */
+.auth-shell { position: relative; padding: 20px 16px 40px; }
+.auth-prefs {
+  position: static !important; inset: auto !important; z-index: auto !important;
+  display: flex !important; flex-wrap: wrap; gap: 10px;
+  justify-content: flex-start; align-items: center;
+  width: 100%; max-width: 1100px; margin: 0 auto 16px;
+}
+.auth-card { margin-top: 0; }
+.auth-aside, .auth-main { text-align: start; }
+@media (max-width: 640px) {
+  .auth-prefs { justify-content: center; padding-inline: 4px; }
+}
+
+/* RTL / LTR clean alignment */
+[dir="rtl"] body, [dir="rtl"] .auth-shell, [dir="rtl"] .auth-card,
+[dir="rtl"] .auth-aside, [dir="rtl"] .auth-main, [dir="rtl"] .field,
+[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] p, [dir="rtl"] label {
+  text-align: start;
+}
+[dir="ltr"] .auth-aside, [dir="ltr"] .auth-main, [dir="ltr"] .field,
+[dir="ltr"] h1, [dir="ltr"] h2, [dir="ltr"] h3, [dir="ltr"] p, [dir="ltr"] label {
+  text-align: start;
+}
+
+/* Deep Focus: sleek glass pill, workspace only (hidden on locked/auth screens) */
+body.locked #deep-focus-toggle { display: none !important; }
+#deep-focus-toggle {
+  border-radius: 999px !important; padding: 8px 18px !important;
+  background: rgba(255,255,255,.14) !important; color: #fff !important;
+  border: 1px solid rgba(255,255,255,.35) !important;
+  backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: 0 8px 24px rgba(0,0,0,.25); font-weight: 700; font-size: 12.5px;
+  letter-spacing: .02em;
+}
+#deep-focus-toggle[aria-pressed="true"] { background: rgba(94,234,212,.85) !important; color: #06281f !important; border-color: transparent !important; }
+body.deep-focus .topbar, body.deep-focus .tabbar, body.deep-focus .m-header { opacity: .25; }

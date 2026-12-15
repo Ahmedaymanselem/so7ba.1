@@ -1,6 +1,6 @@
 "use strict";
 
-const cacheName = "so7ba-v12-phase4";
+const cacheName = "so7ba-v13-hotfix2";
 const precache = [
   "./index.html", "./styles.css", "./v11.css", "./phase3.css", "./version.js", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
   "./splash.js", "./dashboard.js", "./team-records.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js", "./phase3.js",

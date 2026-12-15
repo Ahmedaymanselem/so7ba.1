@@ -228,9 +228,15 @@ function startCloud() {
     byId("auth-message").textContent = "";
     try {
       const { error } = await cloud.auth.signInWithPassword({
-        email: byId("login-email").value.trim(), password: byId("login-password").value
+        email: byId("login-email").value.trim().toLowerCase(), password: byId("login-password").value
       });
-      if (error) byId("auth-message").textContent = "تعذّر الدخول. راجع البريد وكلمة المرور والاتصال.";
+      if (error) {
+        console.error("login", error);
+        const retryable = error.status === 0 || error.status >= 500 || /fetch|network|load failed/i.test(String(error.message || ""));
+        byId("auth-message").textContent = retryable
+          ? "تعذّر الاتصال بالخادم. راجع الإنترنت وجرّب تاني."
+          : "تعذّر الدخول. راجع البريد وكلمة المرور.";
+      }
       else byId("login-password").value = "";
     } finally { button.disabled = false; }
   });
