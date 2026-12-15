@@ -1,10 +1,10 @@
 "use strict";
 
-const cacheName = "so7ba-v11-final";
+const cacheName = "so7ba-v12-phase4";
 const precache = [
-  "./index.html", "./styles.css", "./v11.css", "./version.js", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
-  "./splash.js", "./dashboard.js", "./team-records.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js",
-  "./supabase-config.js", "./vendor/supabase.js", "./manifest.webmanifest",
+  "./index.html", "./styles.css", "./v11.css", "./phase3.css", "./version.js", "./core.js", "./sound.js", "./motion.js", "./import.js", "./app.js", "./app2.js", "./team.js", "./crm.js",
+  "./splash.js", "./dashboard.js", "./team-records.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js", "./phase3.js",
+  "./supabase-config.js", "./vendor/supabase.js", "./vendor/three.min.js", "./vendor/gsap.min.js", "./vendor/lenis.min.js", "./manifest.webmanifest",
   "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable.png",
   "./assets/unlock.mp3", "./assets/win.mp3"
 ];
@@ -12,7 +12,7 @@ const lazyAssets = ["./vendor/xlsx.full.min.js"];
 const staticUrls = new Set([...precache, ...lazyAssets].map(file => new URL(file, self.registration.scope).href));
 /* shellUrlSet defined after shellFiles below */
 /* Core shell: Stale-While-Revalidate (navigate stays network-first below). */
-const shellFiles = ["./index.html", "./styles.css", "./v11.css", "./app.js", "./app2.js", "./crm.js", "./team-records.js", "./version.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js", "./dashboard.js", "./motion.js", "./splash.js", "./core.js", "./import.js", "./team.js"];
+const shellFiles = ["./index.html", "./styles.css", "./v11.css", "./phase3.css", "./app.js", "./app2.js", "./crm.js", "./team-records.js", "./version.js", "./prefs.js", "./mobile.js", "./i18n-en.js", "./ops.js", "./dashboard.js", "./motion.js", "./splash.js", "./core.js", "./import.js", "./team.js", "./phase3.js"];
 const shellUrlSet = new Set(shellFiles.map(file => new URL(file, self.registration.scope).href));
 
 

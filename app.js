@@ -1041,14 +1041,21 @@ function init() {
   byId("paste-form").addEventListener("submit", event => {
     event.preventDefault();
     const text = byId("paste-text").value;
+    const errNode = byId("paste-error");
     try {
       if (new Blob([text]).size > 8 * 1024 * 1024) throw new Error("القائمة أكبر من 8 ميغابايت.");
-      byId("paste-dialog").close();
+      if (!text.trim()) throw new Error("الصق قائمة أولًا.");
+      const dialog = byId("paste-dialog");
+      if (dialog && dialog.open) dialog.close();
       beginPreview([{ name: "قائمة ملصوقة", rows: importer.textRows(text) }]);
     } catch (error) {
-      byId("paste-dialog").close();
+      // keep paste modal OPEN with specific error (Phase 2)
       console.error("import", error);
-      importFeedback("تعذّر قراءة الملف. راجع صيغته وجرّب تاني.", true);
+      const msg = (error && error.message) ? error.message : "تعذّر قراءة القائمة. راجع صيغتها وجرّب تاني.";
+      if (errNode) { errNode.textContent = msg; errNode.hidden = false; }
+      else importFeedback(msg, true);
+      const dialog = byId("paste-dialog");
+      if (dialog && !dialog.open) { try { dialog.showModal(); } catch (e) {} }
     }
   });
   byId("export-button").addEventListener("click", exportWorkbook);

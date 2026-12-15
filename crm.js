@@ -41,9 +41,12 @@
         b.type = "button"; b.className = "button primary"; b.textContent = "اعتماد";
         b.addEventListener("click", async () => {
           b.disabled = true;
-          await perform("mazen_approve", { id: c.id });
-          say("تم اعتماد الإرسال واحتسابه في الهدف.");
-          ding();
+          const ok = await perform("mazen_approve", { id: c.id });
+          b.disabled = false;
+          if (ok) {
+            say("تم اعتماد الإرسال واحتسابه في الهدف.");
+            ding();
+          }
         });
         li.append(b);
       } else {
@@ -80,8 +83,9 @@
       b.type = "button"; b.className = "button outline"; b.textContent = "سجّل المتابعة";
       b.addEventListener("click", async () => {
         b.disabled = true;
-        await perform("followup_done", { id: c.id });
-        say("تم تسجيل المتابعة.");
+        const ok = await perform("followup_done", { id: c.id });
+        b.disabled = false;
+        if (ok) say("تم تسجيل المتابعة.");
       });
       li.append(b);
       return li;

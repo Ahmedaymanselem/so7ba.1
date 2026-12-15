@@ -122,32 +122,36 @@
     if (text.includes("سيمو")) return "frontend";
     return "other";
   }
+  async function p2Rpc(action, payload) {
+    const { error } = await cloud.rpc("so7ba_action", { action, p: payload || {} });
+    if (error) throw error;
+    return true;
+  }
   async function saveMemberTarget(id, amount) {
     if (!canEditTargets(id)) { notify("وقت تعديل التارجت مقفول دلوقتي."); return false; }
-    const week = state.week;
     const value = Math.max(0, Math.min(1000000, Math.round(Number(amount) || 0)));
     const kind = roleKind(memberName(id));
-    const { error: clearError } = await cloud.from(TARGETS_TABLE).delete().eq("week_start", week).eq("member_id", id);
-    if (clearError) { console.error("inline target clear", clearError); notify("تعذّر حفظ التارجت دلوقتي. جرّب تاني."); return false; }
-    if (value > 0) {
-      const { error } = await cloud.from(TARGETS_TABLE).insert([{ member_id: id, week_start: week, kind, label: KINDS[kind] || "", amount: value }]);
-      if (error) { console.error("inline target", error); notify("تعذّر حفظ التارجت دلوقتي. جرّب تاني."); return false; }
-    }
-    await loadQuota();
-    render();
+    try {
+      await p2Rpc("set_weekly_targets", { member_id: id, week_start: state.week,
+        rows: value > 0 ? [{ kind, label: KINDS[kind] || "", amount: value }] : [] });
+    } catch (e) { console.error("inline target", e); notify("تعذّر حفظ التارجت دلوقتي. جرّب تاني."); return false; }
+    await loadQuota(); render();
     notify(value > 0 ? `تارجت ${memberName(id)} بقى ${value} في الأسبوع.` : `شيلنا تارجت ${memberName(id)}.`);
     return true;
   }
-  function weeklyTarget(id) {
-    const rows = weekTargets(id);
-    const total = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-    if (total > 0) return total;
-    const task = (state.tasks || []).find(item => item.owner_id === id && item.kind === "outreach" && item.week_start === state.week);
-    if (task?.goal) return task.goal * WORK_DAYS;
-    return 0;                                  // no target set = no target, and no lock
+  function weeklyTargetForWeek(id, wk) {
+    const leg = (targets || []).filter(r => r.member_id === id && r.week_start === wk)
+      .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    if (leg > 0) return leg;
+    const t = (state.targets || []).find(x => x.member_id === id && x.week_start === wk);
+    return t ? (Number(t.weekly_goal) || 0) : 0; // no fallback target*5; 0 = من غير هدف
   }
+  function weeklyTarget(id) { return weeklyTargetForWeek(id, state.week); }
   function dailyTarget(id) {
-    return Math.max(0, Math.ceil(weeklyTarget(id) / WORK_DAYS));
+    // spread weekly over member work_days (historical), else 5? No: use work_days card if present else 5 only as divisor for display? Keep: divisor = work_days count or 5 fallback divisor not multiplier
+    const t = (state.targets || []).find(x => x.member_id === id && x.week_start === state.week);
+    const n = t && Array.isArray(t.work_days) && t.work_days.length ? t.work_days.filter(v => Number(v) !== 0).length || 5 : 5;
+    return Math.max(0, Math.ceil(weeklyTarget(id) / n));
   }
   function doneOn(id, isoDate) {
     // Mazen gate: outreach by Simo/Ahmed counts only after Mazen approval.
@@ -223,33 +227,24 @@
       if (locks.some(lock => lock.member_id === member.id && lock.work_date === closed)) continue;
       rows.push({ member_id: member.id, work_date: closed, done, target, locked_by: null });
     }
-    if (!rows.length) return;
-    const { error } = await cloud.from(LOCKS_TABLE).upsert(rows, { onConflict: "member_id,work_date", ignoreDuplicates: true });
-    if (!error) await loadQuota();
+    for (const r of rows) { try { await p2Rpc("lock_day", { member_id: r.member_id, work_date: r.work_date }); } catch (e) { console.error("lock reconcile", e); } }
+    await loadQuota();
   }
 
   async function unlockRow(lockId) {
     const row = locks.find(item => item.id === lockId);
     if (!row || row.member_id === memberId || !canUnlock(memberId)) return;
-    const { error } = await cloud.from(LOCKS_TABLE)
-      .update({ unlocked_at: new Date().toISOString(), unlocked_by: memberId }).eq("id", lockId);
-    if (error) { notify("تعذّر فتح القفل. جرّب تاني."); return; }
+    try { await p2Rpc("unlock_day", { member_id: row.member_id, work_date: row.work_date }); }
+    catch { notify("تعذّر فتح القفل. جرّب تاني."); return; }
     notify("اتفتح القفل لـ " + memberName(row.member_id) + ".");
-    await loadQuota();
-    render();
+    await loadQuota(); render();
   }
-
   async function lockMember(id) {
     if (id === memberId || !canLock(memberId)) return;
-    const today = businessDate();
-    const { error } = await cloud.from(LOCKS_TABLE).upsert([{
-      member_id: id, work_date: today, done: doneOn(id, today), target: dailyTarget(id),
-      locked_by: memberId, locked_at: new Date().toISOString(), unlocked_at: null
-    }], { onConflict: "member_id,work_date" });
-    if (error) { notify("تعذّر القفل. جرّب تاني."); return; }
+    try { await p2Rpc("lock_day", { member_id: id, work_date: businessDate() }); }
+    catch { notify("تعذّر القفل. جرّب تاني."); return; }
     notify("اتقفل " + memberName(id) + " لحد ما حد يفتحه.");
-    await loadQuota();
-    render();
+    await loadQuota(); render();
   }
 
   /* ---------------- settings ---------------- */
@@ -263,8 +258,8 @@
       can_manage: row.querySelector("[data-manage]").checked,
       grace: Math.max(0, Number(row.querySelector("[data-grace]").value) || 0)
     }));
-    const { error } = await cloud.from(RULES_TABLE).upsert(rows, { onConflict: "member_id" });
-    if (error) { console.error("rules", error); notify("تعذّر حفظ إعدادات الفريق دلوقتي. جرّب تاني."); return; }
+    try { await p2Rpc("set_team_rules", { rows }); }
+    catch (error) { console.error("rules", error); notify("تعذّر حفظ إعدادات الفريق دلوقتي. جرّب تاني."); return; }
     await loadQuota();
     render();
     notify("اتحفظت إعدادات الفريق.");
@@ -341,12 +336,8 @@
       member_id: row.member_id, week_start: week, kind: row.kind,
       label: row.label || KINDS[row.kind] || "", amount: Number(row.amount) || 0
     }));
-    const { error: clearError } = await cloud.from(TARGETS_TABLE).delete().eq("week_start", week);
-    if (clearError) { console.error("targets clear", clearError); notify("تعذّر حفظ الأهداف دلوقتي. جرّب تاني."); return; }
-    if (rows.length) {
-      const { error } = await cloud.from(TARGETS_TABLE).insert(rows);
-      if (error) { console.error("targets", error); notify("تعذّر حفظ الأهداف دلوقتي. جرّب تاني."); return; }
-    }
+    try { await p2Rpc("set_weekly_targets_all", { week_start: week, rows }); }
+    catch (error) { console.error("targets", error); notify("تعذّر حفظ الأهداف دلوقتي. جرّب تاني."); return; }
     document.getElementById("targets-dialog").close();
     await loadQuota();
     render();
@@ -518,9 +509,11 @@
         auth: json.keys?.auth || "",
         updated_at: new Date().toISOString()
       };
-      const { error } = await cloud.from("so7ba_push_subs").upsert([row], { onConflict: "endpoint" });
+      let pushOk = true;
+      try { await p2Rpc("push_subscribe", { endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth }); }
+      catch { pushOk = false; }
       localStorage.setItem("so7ba.push", "done");
-      notify(error ? "التنبيهات جوه المساحة شغالة. بره المساحة محتاجة خطوة أخيرة." : "التنبيهات شغالة.");
+      notify(pushOk ? "التنبيهات شغالة." : "التنبيهات جوه المساحة شغالة. بره المساحة محتاجة خطوة أخيرة.");
     } catch (error) {
       localStorage.setItem("so7ba.push", "done");
       notify("التنبيهات جوه المساحة شغالة.");
@@ -568,7 +561,8 @@
     const byDay = new Map();
     for (const work of (state.work || [])) {
       if (work.actor_id !== id || work.kind !== "outreach") continue;
-      byDay.set(work.work_date, (byDay.get(work.work_date) || 0) + (Number(work.amount) || 0));
+      const amt = Number(work.amount); const safe = Number.isFinite(amt) ? amt : 0;
+      byDay.set(work.work_date, (byDay.get(work.work_date) || 0) + safe);
     }
     const weekDone = doneBetween(id, state.week, today);
     const cleanDays = weekDaysSoFar().filter(day => dayMet(id, day)).length;
@@ -681,7 +675,7 @@
     ctx.fillText(line, 540, 560);
     ctx.fillStyle = "rgba(94,234,212,.95)";
     ctx.font = "700 120px 'Noto Arabic', Tahoma, sans-serif";
-    ctx.fillText(stats.cleanDays >= 5 ? daysText(stats.cleanDays) : `${stats.weekDone}`, 540, 740);
+    ctx.fillText(stats.cleanDays >= 5 ? daysText(stats.cleanDays) : `${Number.isFinite(Number(stats.weekDone)) ? Math.round(Number(stats.weekDone)) : 0}`, 540, 740);
     ctx.fillStyle = "rgba(238,227,209,.75)";
     ctx.font = "400 28px 'Noto Arabic', Tahoma, sans-serif";
     ctx.fillText(stats.cleanDays >= 5 ? "في الأسبوع ده" : "عميل في الأسبوع ده", 540, 790);
@@ -840,8 +834,8 @@
       notify("وقت الفتح ووقت القفل نفس الحاجة.");
       return;
     }
-    const { error } = await cloud.from(WINDOW_TABLE).upsert([next], { onConflict: "id" });
-    if (error) { console.error("window", error); notify("تعذّر حفظ وقت التعديل دلوقتي. جرّب تاني."); return; }
+    try { await p2Rpc("set_week_window", next); }
+    catch (error) { console.error("window", error); notify("تعذّر حفظ وقت التعديل دلوقتي. جرّب تاني."); return; }
     windowCfg = { open_dow: next.open_dow, open_hour: next.open_hour, close_dow: next.close_dow, close_hour: next.close_hour };
     windowReady = true;
     notify("اتحفظ وقت تعديل التارجت.");
@@ -854,38 +848,26 @@
   const claimFor = clientId => claims.find(row => String(row.client_id) === String(clientId)) || null;
   function claimState(clientId) {
     const row = claimFor(clientId);
-    if (!row) return { text: "", tone: "" };
+    if (!row || claimExpired(row)) return { text: "", tone: "" };
     if (String(row.member_id) === String(memberId)) return { text: "محجوز لك", tone: "mine" };
     return { text: "مع " + memberName(row.member_id), tone: "other" };
   }
+  function claimExpired(row) { return !row || (row.expires_at && Date.parse(row.expires_at) <= Date.now()); }
   async function claimClient(clientId) {
     if (!clientId || !memberId) return null;
     const existing = claimFor(clientId);
-    if (existing) return existing;
-    const row = { client_id: String(clientId), member_id: memberId, claimed_at: new Date().toISOString() };
-    const { error } = await cloud.from(CLAIMS_TABLE).insert([row]);
-    if (error) {
-      if (String(error.code) === "23505") {
-        const { data } = await cloud.from(CLAIMS_TABLE).select("*").eq("client_id", String(clientId)).limit(1);
-        claims = claims.filter(item => String(item.client_id) !== String(clientId)).concat(data || []);
-        render();
-        return claimFor(clientId);
-      }
-      return null;
-    }
-    claims.push(row);
-    render();
-    return row;
+    if (existing && !claimExpired(existing)) return existing;
+    try { await p2Rpc("claim_client", { client_id: String(clientId) }); }
+    catch { await loadQuota(); return claimFor(clientId); }
+    await loadQuota(); render();
+    return claimFor(clientId);
   }
   async function takeClaim(clientId) {
     if (!clientId || !memberId) return false;
-    const row = { client_id: String(clientId), member_id: memberId, claimed_at: new Date().toISOString() };
-    const { error } = await cloud.from(CLAIMS_TABLE).upsert([row], { onConflict: "client_id" });
-    if (error) { notify("تعذّر حجز العميل. جرّب تاني."); return false; }
-    claims = claims.filter(item => String(item.client_id) !== String(clientId)).concat([row]);
-    notify("العميل بقى معاك.");
-    render();
-    return true;
+    try { await p2Rpc("claim_client", { client_id: String(clientId) }); }
+    catch { notify("تعذّر حجز العميل. جرّب تاني."); return false; }
+    await loadQuota();
+    notify("العميل بقى معاك."); render(); return true;
   }
 
   /* ---------------- send proofs ---------------- */
@@ -952,17 +934,13 @@
         catch { notify("الصورة مش واضحة. جرّب صورة تانية أو اكتب الإثبات بالكلام."); return; }
       }
       if (!note && !image) { notify("ضيف نص أو صورة، أو اقفل النافذة وخلاص."); return; }
-      const row = { client_id: proofTarget.clientId, member_id: memberId, work_date: proofTarget.date,
-        channel: proofTarget.channel, note: note.slice(0, 1200), image };
-      const { error } = await cloud.from(PROOFS_TABLE).insert([row]);
-      if (error) {
-        console.error("proof", error);
-        notify(error.code === "42P01" || /schema cache/i.test(error.message || "")
-          ? "الإثبات محتاج تحديث المساحة الأول. كلّم اللي بيدير المساحة."
-          : "تعذّر حفظ الإثبات دلوقتي. جرّب تاني.");
-        return;
+      try { await p2Rpc("send_proof", { client_id: proofTarget.clientId, channel: proofTarget.channel, note: note.slice(0, 1200), image }); }
+      catch (proofError) {
+        console.error("proof", proofError);
+        notify("تعذّر حفظ الإثبات دلوقتي. جرّب تاني."); return;
       }
-      proofs.unshift({ ...row, created_at: new Date().toISOString() });
+      await loadQuota();
+      proofs.unshift({ client_id: proofTarget.clientId, member_id: memberId, work_date: proofTarget.date, channel: proofTarget.channel, note: note.slice(0, 1200), image, created_at: new Date().toISOString() });
       document.getElementById("proof-dialog").close();
       notify("اتحفظ الإثبات.");
       render();
@@ -1123,10 +1101,12 @@
       remove.innerHTML = '<svg><use href="#trash"/></svg>';
       remove.setAttribute("aria-label", "حذف القناة");
       remove.addEventListener("click", async () => {
-        const { error } = await cloud.from(CHANNELS_TABLE).delete().eq("id", row.id);
-        if (error) { notify("تعذّر الحذف."); return; }
-        await loadQuota();
-        renderChannelList();
+        // delete via replace-set RPC (no direct DELETE grant)
+        const remaining = channelsOf(channelClient.id).filter(c => c.id !== row.id)
+          .map(c => ({ kind: c.kind, value: c.value }));
+        try { await p2Rpc("set_client_channels", { client_id: String(channelClient.id), replace: true, rows: remaining }); }
+        catch { notify("تعذّر الحذف."); return; }
+        await loadQuota(); renderChannelList();
       });
       line.append(remove);
       return line;
@@ -1137,8 +1117,8 @@
     const kind = document.getElementById("channel-kind").value;
     const value = document.getElementById("channel-value").value.trim();
     if (!value) { notify("اكتب قيمة القناة الأول."); return; }
-    const { error } = await cloud.from(CHANNELS_TABLE).insert([{ client_id: String(channelClient.id), kind, value }]);
-    if (error) { console.error("channel", error); notify("تعذّر إضافة القناة دلوقتي. جرّب تاني."); return; }
+    try { await p2Rpc("set_client_channels", { client_id: String(channelClient.id), rows: [{ kind, value }] }); }
+    catch (error) { console.error("channel", error); notify("تعذّر إضافة القناة دلوقتي. جرّب تاني."); return; }
     document.getElementById("channel-value").value = "";
     await loadQuota();
     renderChannelList();
@@ -1618,22 +1598,17 @@
         if (parsed.issue || !parsed.phone) { error.textContent = parsed.issue || "راجع رقم الواتساب."; return; }
         client.phone = parsed.phone;
       }
+      // email/custom-only: route `other` through client payload channels so merge sets flag
+      if (other) client.channels = [{ kind, value: other }];
+      if (kind === "email" && other && !client.email) client.email = other.toLowerCase();
       const result = await perform("import", {
         candidates: [{ id: "manual-" + Date.now(), source: "إضافة يدوية", row: 1, client }],
         review: []
       });
       if (!result) return;
-      const added = (state.clients || []).find(item => (item.name || "").trim() === name && !channelsOf(item.id).length && !phone);
       document.getElementById("add-client-dialog").close();
       notify(`اتضاف ${name}.`);
-      if (other) {
-        const target = (state.clients || []).find(item => (item.name || "").trim() === name);
-        if (target) {
-          const { error: channelError } = await cloud.from(CHANNELS_TABLE).insert([{ client_id: String(target.id), kind, value: other }]);
-          if (channelError) notify("العميل اتضاف بس القناة التانية ما اتسجلتش. افتح قنواته وضيفها.");
-          await loadQuota();
-        }
-      }
+      render();
       render();
     } finally {
       button.disabled = false;
@@ -1866,6 +1841,18 @@
         [{ label: "افتح العملاء", style: "primary", run: () => { hideNudge(); go("clients"); } },
          { label: "بعد شوية", style: "outline", run: hideNudge }]);
     },
-    demoAskPush() { return askPush(); }
+    demoAskPush() { return askPush(); },
+    /* live accessors for ops.js (reads home().members()/state/memberId and __so7ba* globals) */
+    get members() { return members(); },
+    get state() { return state; },
+    get memberId() { return memberId; },
   };
+  /* publish globals ops.js/dashboard.js/team-records.js read directly */
+  try {
+    Object.defineProperties(globalThis, {
+      __so7baState: { configurable: true, get: () => state },
+      __so7baMembers: { configurable: true, get: () => members() },
+      __so7baMemberId: { configurable: true, get: () => memberId },
+    });
+  } catch (e) {}
 }());

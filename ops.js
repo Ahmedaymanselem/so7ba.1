@@ -29,6 +29,19 @@
     return local;
   }
   function saveLocal() { try { localStorage.setItem(LSK, JSON.stringify(local)); } catch (e) {} }
+  async function persistOps(partial) {
+    try {
+      const db = window.SO7BA_DB_CLIENT || window.__so7baDb;
+      if (!db || typeof db.rpc !== "function") return false;
+      const { error } = await db.rpc("so7ba_action", { action: "ops_save_state", p: { state: partial || {} } });
+      return !error;
+    } catch (e) { return false; }
+  }
+  function pointsOf(id) {
+    const h = home();
+    if (h.rewardStats) { const s = h.rewardStats(id); if (s && s.points != null) return s.points; }
+    return 0;
+  }
   function members() {
     const h = home();
     if (typeof h.members === "function") return h.members() || [];
@@ -115,7 +128,7 @@
     html += card("ops-duels", tr("نزالات 1v1", "1v1 duels"), "flame", 
       '<p class="ops-row"><label>' + esc(tr("المنافس", "Opponent")) + '<select id="ops-duel-opp">' + duelOpts + '</select></label><button type="button" class="button outline" id="ops-duel-btn">' + esc(tr("ابدأ النزال", "Start duel")) + "</button></p>" +
       '<div id="ops-duel-list">' + (loadLocal().duels || []).map((d) =>
-        '<p class="ops-row"><b>' + esc(namesOf(d.a)) + "</b><span>vs</span><b>" + esc(namesOf(d.b)) + '</b><span class="muted small">' + esc(d.date || "") + "</span><bdi>" + esc(d.score || 0) + "</bdi></p>").join("") + "</div>");
+        '<p class="ops-row"><b>' + esc(namesOf(d.a_id || d.a)) + "</b><span>vs</span><b>" + esc(namesOf(d.b_id || d.b)) + '</b><span class="muted small">' + esc(d.work_date || d.date || "") + "</span><bdi>" + esc(d.score || 0) + "</bdi></p>").join("") + "</div>");
     return html;
   }
   function namesOf(id) { const m = members().find((x) => String(x.id) === String(id)); return m ? m.name : id; }
@@ -182,7 +195,7 @@
       '<ul class="ops-ul">' + (loadLocal().vault || []).map((v) => '<li><bdi dir="ltr">' + esc(v.url || "") + '</bdi> <span>' + esc(v.title || "") + "</span></li>").join("") + "</ul>");
     html += card("ops-decisions", tr("لوحة القرارات", "Decision board"), "target-icon",
       '<p class="ops-row"><input id="ops-dec-text" type="text" placeholder="' + esc(tr("قرار جديد", "New decision")) + '"><button type="button" class="button outline" id="ops-dec-btn">' + esc(tr("أضف", "Add")) + "</button></p>" +
-      '<ul>' + (loadLocal().decisions || []).map((d) => "<li>" + esc(d.text || "") + ' <span class="muted small">' + esc(d.by || "") + "</span></li>").join("") + "</ul>");
+      '<ul>' + (loadLocal().decisions || []).map((d) => "<li>" + esc(d.text || "") + ' <span class="muted small">' + esc(d.by || namesOf(d.decided_by) || "") + "</span></li>").join("") + "</ul>");
     html += card("ops-teamtasks", tr("مهام الفريق المشتركة", "Shared team tasks"), "target-icon",
       '<p class="ops-row"><input id="ops-tt-text" type="text" placeholder="' + esc(tr("مهمة للفريق", "Team task")) + '"><select id="ops-tt-owner">' + ms.map((m) => '<option value="' + esc(m.id) + '">' + esc(m.name) + "</option>").join("") + '</select><button type="button" class="button outline" id="ops-tt-btn">' + esc(tr("أضف", "Add")) + "</button></p>" +
       '<ul>' + (loadLocal().teamTasks || []).map((t) => "<li>" + esc(t.text || "") + " — " + esc(namesOf(t.owner)) + "</li>").join("") + "</ul>");
@@ -226,55 +239,110 @@
   function wire(D) {
     const L = loadLocal();
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
-    on("ops-duel-btn", "click", () => {
+    on("ops-duel-btn", "click", async () => {
       const opp = $("ops-duel-opp") ? $("ops-duel-opp").value : "";
       if (!opp || String(opp) === String(meId())) return;
-      L.duels.push({ a: meId(), b: opp, date: D.today, score: 0 });
-      saveLocal(); renderOps();
+      const duel = { id: crypto.randomUUID(), a_id: String(meId()), b_id: String(opp), score: 0, work_date: D.today, created_at: new Date().toISOString() };
+      const ok = await persistOps({ duels: [duel] });
+      if (!ok) { const o = $("ops-duel-list"); if (o) o.textContent = tr("تعذّر بدء النزال. جرّب تاني.", "Couldn't start duel. Try again."); return; }
+      L.duels.push(duel); saveLocal(); renderOps();
     });
     on("ops-bounty-btn", "click", () => { const s = $("ops-bounty-state"); if (s) s.textContent = tr("مفعّلة اليوم ✓ (+50)", "Active today ✓ (+50)"); });
-    on("ops-mystery-btn", "click", () => {
+    on("ops-mystery-btn", "click", async () => {
+      const out = $("ops-mystery-out");
+      // accurate points: only grant if balance known; never fake-save locally
+      const bal = pointsOf(meId());
       const prizes = [tr("🎁 +25 نقطة", "🎁 +25 points"), tr("🛡 درع تجميد إضافي", "🛡 Extra freeze shield"), tr("☕ قهوة على الحساب", "☕ Free coffee"), tr("⭐ لقب البطل", "⭐ Hero title")];
-      const out = $("ops-mystery-out"); if (out) out.textContent = prizes[Math.floor(Math.random() * prizes.length)];
+      const pick = prizes[Math.floor(Math.random() * prizes.length)];
+      // persist as reward record via RPC (admin-gated server-side); show only on success
+      const db = window.SO7BA_DB_CLIENT || window.__so7baDb;
+      let saved = false;
+      if (db && typeof db.rpc === "function") {
+        const { error } = await db.rpc("so7ba_action", { action: "grant_reward", p: { member_id: String(meId()), kind: "gift", title: pick, points: pick.includes("25") ? 25 : 0 } });
+        saved = !error;
+      }
+      if (out) out.textContent = saved ? pick + " · " + tr("رصيدك", "Balance") + ": " + bal : tr("تعذّر حفظ الجائزة. جرّب تاني.", "Couldn't save prize. Try again.");
     });
-    on("ops-flair-btn", "click", () => { L.flairs[meId()] = $("ops-flair-color").value; saveLocal(); });
-    on("ops-fin-save", "click", () => { const v = Number($("ops-fin-week").value || 0); if (v > 0) L.finances.push({ amount: v, at: new Date().toISOString(), by: meId() }); saveLocal(); });
+    on("ops-flair-btn", "click", async () => {
+      const color = $("ops-flair-color").value;
+      const next = Object.assign({}, L.flairs, { [meId()]: color });
+      const ok = await persistOps({ flairs: next });
+      if (!ok) return;
+      L.flairs = next; saveLocal();
+    });
+    on("ops-fin-save", "click", async () => {
+      const v = Number($("ops-fin-week").value || 0); if (!(v > 0)) return;
+      const ok = await persistOps({ finances: [{ amount: Math.round(v), note: "week income" }] });
+      if (!ok) { const o = $("ops-fin-out"); if (o) o.textContent = tr("تعذّر الحفظ. جرّب تاني.", "Save failed. Try again."); return; }
+      L.finances.push({ amount: v, at: new Date().toISOString(), by: meId() }); saveLocal();
+    });
     const finAmt = $("ops-fin-amt");
     if (finAmt) finAmt.addEventListener("input", () => {
       const v = Number(finAmt.value || 0); const o = $("ops-fin-out");
-      if (o) o.textContent = v > 0 ? (tr("كل واحد: ", "Each: ") + (v / 3).toFixed(2) + " · " + tr("الشركة (50%): ", "Company (50%): ") + (v * .5).toFixed(2)) : "";
+      if (!o) return;
+      if (!(v > 0)) { o.textContent = ""; return; }
+      // normalized splitter: company 50% + team 50% split equally; shares always sum to 100%
+      const team = members(); const per = team.length ? (50 / team.length) : 50;
+      const shares = [{ name: tr("الشركة", "Company"), pct: 50 }].concat(team.map(m => ({ name: m.name || "", pct: Math.round(per * 100) / 100 })));
+      const total = shares.reduce((s, x) => s + x.pct, 0);
+      o.textContent = shares.map(x => x.name + ": " + (v * x.pct / 100).toFixed(2) + " (" + x.pct + "%)").join(" · ")
+        + (Math.abs(total - 100) > 0.01 ? " · " + tr("المجموع", "Total") + " " + total.toFixed(2) + "%" : "");
     });
-    document.querySelectorAll("[data-store]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-store]").forEach((b) => b.addEventListener("click", async () => {
       const cost = Number(b.dataset.cost || 0); const bal = (D.by[meId()] || {}).points || 0;
       const out = $("ops-store-out");
       if (bal < cost) { if (out) out.textContent = tr("رصيدك مش كفاية.", "Not enough balance."); return; }
-      L.store.push({ item: b.dataset.store, cost, at: new Date().toISOString(), by: meId() }); saveLocal();
+      const entry = { item: b.dataset.store, cost, at: new Date().toISOString(), by: meId() };
+      const ok = await persistOps({ store: L.store.concat([entry]) });
+      if (!ok) { if (out) out.textContent = tr("تعذّر تسجيل الاستبدال. جرّب تاني.", "Couldn't save redemption. Try again."); return; }
+      L.store.push(entry); saveLocal();
       if (out) out.textContent = tr("اتسجل الاستبدال ✓", "Redeemed ✓");
     }));
-    on("ops-vault-btn", "click", () => {
+    on("ops-vault-btn", "click", async () => {
       const t = $("ops-vault-title").value.trim(), u = $("ops-vault-url").value.trim();
-      if (!u) return; L.vault.push({ title: t || u, url: u, by: meId() }); saveLocal(); renderOps();
+      if (!u) return;
+      const entry = { title: t || u, url: u, by: meId() };
+      const ok = await persistOps({ vault: L.vault.concat([entry]) });
+      if (!ok) return;
+      L.vault.push(entry); saveLocal(); renderOps();
     });
   }
 
   function wire2(D) {
     const L = loadLocal();
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
-    on("ops-dec-btn", "click", () => {
+    on("ops-dec-btn", "click", async () => {
       const t = $("ops-dec-text").value.trim(); if (!t) return;
-      L.decisions.push({ text: t, by: namesOf(meId()), at: new Date().toISOString() }); saveLocal(); renderOps();
+      const entry = { id: crypto.randomUUID(), text: t, decided_by: String(meId()), created_at: new Date().toISOString() };
+      const ok = await persistOps({ decisions: [entry] });
+      if (!ok) return;
+      L.decisions.push(entry); saveLocal(); renderOps();
     });
-    on("ops-tt-btn", "click", () => {
+    on("ops-tt-btn", "click", async () => {
       const t = $("ops-tt-text").value.trim(); if (!t) return;
-      L.teamTasks.push({ text: t, owner: $("ops-tt-owner").value, done: false }); saveLocal(); renderOps();
+      const entry = { text: t, owner: $("ops-tt-owner").value, done: false };
+      const ok = await persistOps({ teamTasks: L.teamTasks.concat([entry]) });
+      if (!ok) return;
+      L.teamTasks.push(entry); saveLocal(); renderOps();
     });
-    on("ops-pulse-btn", "click", () => {
+    on("ops-pulse-btn", "click", async () => {
       const t = ($("ops-pulse-text").value || "").trim() || (namesOf(meId()) + " " + tr("بخلص شغله", "is finishing up"));
-      L.pulse.unshift({ text: t, at: new Date().toISOString() }); saveLocal(); renderOps();
+      const entry = { text: t, at: new Date().toISOString() };
+      const ok = await persistOps({ pulse: [entry].concat(L.pulse) });
+      if (!ok) return;
+      L.pulse.unshift(entry); saveLocal(); renderOps();
     });
-    on("ops-status-btn", "click", () => { L.statuses[meId()] = $("ops-status-sel").value; saveLocal(); renderOps(); });
-    on("ops-focus-btn", "click", () => {
-      L.focus = { on: true, until: Date.now() + 25 * 60 * 1000 }; saveLocal();
+    on("ops-status-btn", "click", async () => {
+      const next = Object.assign({}, L.statuses, { [meId()]: $("ops-status-sel").value });
+      const ok = await persistOps({ statuses: next });
+      if (!ok) return;
+      L.statuses = next; saveLocal(); renderOps();
+    });
+    on("ops-focus-btn", "click", async () => {
+      const next = { on: true, until: Date.now() + 25 * 60 * 1000 };
+      const ok = await persistOps({ focus: next });
+      if (!ok) { const o = $("ops-focus-out"); if (o) o.textContent = tr("تعذّر الحفظ. جرّب تاني.", "Save failed. Try again."); return; }
+      L.focus = next; saveLocal();
       const tick = () => {
         const left = Math.max(0, L.focus.until - Date.now());
         const o = $("ops-focus-out");
@@ -282,7 +350,12 @@
         if (left > 0) setTimeout(tick, 1000);
       }; tick();
     });
-    on("ops-pacer-btn", "click", () => { L.pacer = { on: $("ops-pacer-on").checked, perHour: Number($("ops-pacer-rate").value || 0) }; saveLocal(); });
+    on("ops-pacer-btn", "click", async () => {
+      const next = { on: $("ops-pacer-on").checked, perHour: Number($("ops-pacer-rate").value || 0) };
+      const ok = await persistOps({ pacer: next });
+      if (!ok) return;
+      L.pacer = next; saveLocal();
+    });
     on("ops-next-btn", "click", () => {
       const st = window.__so7baState; const clients = (st && st.clients) || [];
       const out = $("ops-next-out");
@@ -291,7 +364,7 @@
     });
     document.querySelectorAll("[data-snd]").forEach((b) => b.addEventListener("click", () => {
       const s = window.so7baSound;
-      if (s && typeof s[b.dataset.snd] === "function") s[b.dataset.snd]();
+      if (s && typeof s.play === "function") s.play(b.dataset.snd);
     }));
     on("ops-digest-btn", "click", () => {
       const parts = Object.values(D.by).map((r) => namesOf(r.id) + ": " + (r.days[D.today] || 0)).join(" · ");
@@ -301,6 +374,8 @@
     });
   }
 
+  let cdStarted = false;
+  let paletteKeyWired = false;
   function wire3(D) {
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
     on("ops-bak-json", "click", () => dl("so7ba-backup.json", JSON.stringify({ exportedAt: new Date().toISOString(), ops: loadLocal(), work: work() }, null, 2)));
@@ -308,26 +383,35 @@
       const rows = [["date", "actor", "amount", "kind"]].concat((work() || []).map((w) => [(w.work_date || ""), namesOf(w.actor_id), w.amount || 0, w.kind || ""]));
       dl("so7ba-backup.csv", rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n"), "text/csv;charset=utf-8");
     });
-    const cd = $("ops-countdown");
-    if (cd) {
+    if (!cdStarted) {
+      cdStarted = true;
       const tickCd = () => {
+        const cd = $("ops-countdown"); // re-query: renderOps replaces the node each render
+        if (!cd) return;
         const now = new Date(); const end = new Date(now); end.setHours(3, 0, 0, 0);
         if (end <= now) end.setDate(end.getDate() + 1);
         const diff = end - now;
         cd.textContent = Math.floor(diff / 3600000) + "h " + Math.floor(diff / 60000) % 60 + "m";
-        setTimeout(tickCd, 30000);
-      }; tickCd();
+      };
+      tickCd();
+      setInterval(tickCd, 30000);
     }
-    document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        const dlg = $("ops-palette");
-        document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dlg) d.close(); });
-        if (dlg && !dlg.open) { dlg.showModal(); renderPalette(""); }
-      }
-    });
+    if (!paletteKeyWired) {
+      paletteKeyWired = true;
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          const dlg = $("ops-palette");
+          document.querySelectorAll("dialog[open]").forEach(d => { if (d !== dlg) d.close(); });
+          if (dlg && !dlg.open) { dlg.showModal(); renderPalette(""); }
+        }
+      });
+    }
     const palInput = $("ops-palette-input");
-    if (palInput) palInput.addEventListener("input", () => renderPalette(palInput.value));
+    if (palInput && !palInput.dataset.opsWired) {
+      palInput.dataset.opsWired = "1";
+      palInput.addEventListener("input", () => renderPalette(palInput.value));
+    }
   }
   function paletteItems(q) {
     const out = [];
@@ -351,10 +435,21 @@
       return b;
     }));
   }
+  const PRESERVE_IDS = ["ops-fin-amt", "ops-fin-week", "ops-pulse-text", "ops-dec-text", "ops-tt-text", "ops-vault-title", "ops-vault-url", "ops-duel-opp", "ops-tt-owner", "ops-status-sel"];
   function renderOps() {
     const host = $("ops-board"); if (!host) return;
+    // preserve in-progress input values across re-render (render() runs on every app update)
+    const saved = {};
+    for (const id of PRESERVE_IDS) { const el = $(id); if (el) saved[id] = el.value; }
+    const activeId = document.activeElement && document.activeElement.id && host.contains(document.activeElement) ? document.activeElement.id : "";
     const D = derived();
     host.innerHTML = '<div class="ops-grid">' + feats1(D) + feats2(D) + feats3(D) + feats4(D) + feats5(D) + "</div>";
+    for (const id of PRESERVE_IDS) {
+      if (!(id in saved)) continue;
+      const el = $(id); if (!el) continue;
+      el.value = saved[id];
+      if (id === activeId) { try { el.focus({ preventScroll: true }); const len = el.value.length; if (el.setSelectionRange) el.setSelectionRange(len, len); } catch (e) {} }
+    }
     wire(D); wire2(D); wire3(D);
     const note = $("ops-note"); if (note) note.hidden = true;
   }

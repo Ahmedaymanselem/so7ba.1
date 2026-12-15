@@ -15,4 +15,13 @@ Desktop.ini
 _grant.sql
 _rls.sql
 push/nudge-secret-local.txt
+push/vapid-private.txt
+push/.secrets-new.txt
 supabase/.temp/
+
+# Archives and random secret staging
+*.zip
+*-secret*
+*secret*.txt
+push/*secret*
+.unlighthouse/

@@ -1,0 +1,30 @@
+/* phase3.css — core layout, themes, logical properties */
+@charset "UTF-8";
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; font-family: "Plus Jakarta Sans", sans-serif; line-height: 1.5; color: #222; background: var(--bg); }
+body[lang="ar"] { direction: rtl; }
+body[lang="en"] { direction: ltr; }
+
+:root { --bg: #f4f6f9; --card-bg: rgba(255,255,255,0.85); --glass-blur: 10px; --accent: #E9EEF3; --text: #111; }
+[data-theme="daylight"] { --bg: #fff; --card-bg: rgba(255,255,255,0.95); --accent: #FFB347; --text: #333; }
+[data-theme="obsidian"] { --bg: #2a231c; --card-bg: rgba(42,33,48,0.9); --accent: #6B7280; --text: #F0F0F0; }
+[data-theme="midnight"] { --bg: #0e0b08; --card-bg: rgba(30,16,8,0.9); --accent: #818CF8; --text: #E0E0E0; }
+[data-lang="ar"] { lang: ar; dir: rtl; }
+[data-lang="en"] { lang: en; dir: ltr; }
+.vault-skip { display: block; margin: 1rem 0; padding: .5rem 1rem; font-weight: bold; cursor: pointer; background: var(--accent); color: #fff; border: 2px solid var(--accent); border-radius: 4px; transition: background .2s; }
+.vault { position: relative; display: inline-block; }
+.vault-canvas { width: 100%; height: 100%; display: block; }
+.glass-card { background: var(--card-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: blur(var(--glass-blur)); border: 1px solid rgba(255,255,255,0.3); border-radius: 12px; padding: 1rem; transition: transform .2s, box-shadow .2s; }
+.bento-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin: 0 auto; }
+.ar { font-family: "Arabic Serif PT Arabic", serif; font-style: italic; text-align: right; }
+.en { font-family: "Plus Jakarta Sans", sans-serif; }
+.daylight { --accent-color: #E9EEF3; }
+.obsidian { --accent-color: #2a231c; }
+.midnight { --accent-color: #0e0b08; }
+*, *::before, *::after { overflow-x: hidden; }
+.card { border-radius: 8px; }
+.ring { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.quick-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.nudge { display: block; margin-top: .5rem; font-size: .875rem; color: #555; }
+@media (max-width: 640px) { .bento-grid { grid-template-columns: 1fr; } .glass-card { padding: .75rem; } }
+@media (min-width: 761px) { .bento-grid { grid-template-columns: repeat(2, 1fr); } }

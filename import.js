@@ -71,6 +71,16 @@
       }
       return { issue: "الرابط لا يحدد حسابًا على إحدى القنوات المدعومة" };
     }
+    // strict email-vs-social: emails never fall through to phone/username guessing
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      if (hint === "instagram" || hint === "telegram") return { issue: "هذا إيميل، مش حساب سوشيال. حدّد القناة صح." };
+      return { email: value.toLowerCase() };
+    }
+    if (value.includes("@") && !value.startsWith("@") && /[.]/.test(value) && hint !== "instagram" && hint !== "telegram") {
+      // looks like email but malformed
+      if (/^[a-z0-9_.+-]+@[a-z0-9-]+\.[a-z0-9-.]+$/i.test(value)) return { email: value.toLowerCase() };
+      return { issue: "صيغة الإيميل غير صالحة." };
+    }
     if (phonePattern.test(value) && /\d/.test(value) && hint !== "instagram") {
       const number = core.normalizePhone(value, country).number;
       const target = hint === "telegram" || hint === "telegramPhone" ? "telegramPhone" : "phone";

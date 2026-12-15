@@ -1,3 +1,0 @@
-VAPID_PUBLIC = BCNetsdk_eGiSvn__pAUcycRV9EPEAWu6LuwneRCjFTCLDgjdSv-Lr3_CdgWE1cOlgKs8h49Al10oljfAWXBxKE
-VAPID_PRIVATE = mrUzoQ3hvjrtPMTdQdZ3QEOuyIYBYF21sdjh-B11adk
-VAPID_SUBJECT = mailto:team@so7ba.com
