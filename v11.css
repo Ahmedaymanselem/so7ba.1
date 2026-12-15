@@ -5,8 +5,8 @@
   --ink:#0F172A; --ink2:#1E293B; --muted:#475569; --faint:#64748B;
   --glass:#FFFFFF; --glass2:#FFFFFF; --glass-strong:#FFFFFF;
   --edge:rgba(15,23,42,.10); --edge2:rgba(15,23,42,.06); --edge3:rgba(15,23,42,.06);
-  --mint:#10B981; --mint-2:#0F6B4E; --mint-deep:#0F6B4E; --mint-ink:#FFFFFF;
-  --good:#10B981; --t1:#0F6B4E; --t2:#0F172A; --t3:#10B981; --t4:#34D399;
+  --mint:#0F766E; --mint-2:#0F6B4E; --mint-deep:#0F6B4E; --mint-ink:#FFFFFF;
+  --good:#0F766E; --t1:#0F6B4E; --t2:#0F172A; --t3:#0F766E; --t4:#34D399;
   --mint-soft:rgba(16,185,129,.12); --mint-line:rgba(15,107,78,.35);
   --bar1:#FFFFFF; --bar2:#F8FAFC; --scrim:#F4F6F9;
   --scene:linear-gradient(180deg,#F4F6F9,#FFFFFF);
@@ -22,8 +22,8 @@ html[lang="en"] body{font-family:"Plus Jakarta Sans","Cairo",system-ui,sans-seri
 :root[data-theme="daylight"] .topbar,:root[data-theme="light"] .topbar{background:#FFFFFF;border-bottom:1px solid rgba(15,23,42,.06)}
 :root[data-theme="daylight"] .m-header,:root[data-theme="light"] .m-header{background:#FFFFFF;border-bottom:1px solid rgba(15,23,42,.06)}
 :root[data-theme="daylight"] .auth-card,:root[data-theme="light"] .auth-card{background:#FFFFFF;border:1px solid rgba(15,23,42,.06);border-radius:20px}
-:root[data-theme="daylight"] .auth-help a,:root[data-theme="light"] .auth-help a{color:#6366F1;white-space:nowrap;font-size:clamp(12px,3.4vw,14px)}
-:root[data-theme="daylight"] .link-button,:root[data-theme="light"] .link-button{color:#6366F1}
+:root[data-theme="daylight"] .auth-help a,:root[data-theme="light"] .auth-help a{color:#4338CA;white-space:nowrap;font-size:clamp(12px,3.4vw,14px)}
+:root[data-theme="daylight"] .link-button,:root[data-theme="light"] .link-button{color:#4338CA}
 :root[data-theme="daylight"] select,:root[data-theme="light"] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23475569' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 :root[data-theme="daylight"] option,:root[data-theme="light"] option{background:#FFFFFF;color:#0F172A}
 .button.outline{background:#E2E8F0;border:1px solid rgba(15,23,42,.08);color:#0F172A}
